@@ -68,6 +68,7 @@ export async function POST(request: Request) {
     const db = adminDb();
     const orderRef = db.collection("paymentOrders").doc(orderId);
     const requestRef = db.collection("refundRequests").doc(orderId);
+    const eventRef = db.collection("refundRequestEvents").doc();
     await db.runTransaction(async (transaction) => {
       const [orderSnapshot, requestSnapshot] = await Promise.all([
         transaction.get(orderRef), transaction.get(requestRef)
@@ -90,6 +91,15 @@ export async function POST(request: Request) {
         status: "requested",
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.create(eventRef, {
+        orderId,
+        previousStatus: "",
+        status: "requested",
+        adminNote: "Student submitted a refund request.",
+        actorRole: "student",
+        actorUid: token.uid,
+        createdAt: FieldValue.serverTimestamp()
       });
     });
     return NextResponse.json({ success: true, message: "Your request has been submitted for manual review." }, { status: 201, headers: { "Cache-Control": "no-store" } });
