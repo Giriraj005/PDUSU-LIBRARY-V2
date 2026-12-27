@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       updatedAt: iso(doc.data().updatedAt)
     }]));
     const eligibleOrders = orders.docs
-      .filter((doc) => doc.data().status === "paid")
+      .filter((doc) => doc.data().status === "paid" && Boolean(doc.data().razorpayPaymentId) && Number(doc.data().finalAmount || 0) > 0)
       .map((doc) => {
         const data = doc.data();
         return {
