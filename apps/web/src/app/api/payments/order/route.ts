@@ -66,6 +66,26 @@ function mediumMatches(book: Record<string, unknown>, medium: string): boolean {
     return normalized === "both" || normalized === "hindi+english" || value === medium;
   });
 }
+async function enforceOrderRateLimit(db: Firestore, uid: string): Promise<void> {
+  const ref = db.collection(LEGACY_COLLECTIONS.apiAttemptLimits).doc("payment-order-" + uid);
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxAttempts = 10;
+  await db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const data = snapshot.exists ? snapshot.data() || {} : {};
+    const start = data.windowStart?.toDate?.()?.getTime?.() ?? Number(data.windowStart || 0);
+    const activeWindow = start > 0 && now - start < windowMs;
+    const count = activeWindow ? Math.max(0, Number(data.count) || 0) : 0;
+    if (count >= maxAttempts) throw new OrderInputError("Too many checkout attempts. Please wait 15 minutes and try again.", 429);
+    transaction.set(ref, {
+      windowStart: activeWindow ? data.windowStart : new Date(now),
+      count: count + 1,
+      updatedAt: new Date(now)
+    }, { merge: true });
+  });
+}
+
 async function existingEntitlement(db: Firestore, uid: string, item: ItemData): Promise<boolean> {
   const snapshot = await db.collection(LEGACY_COLLECTIONS.purchases).where("userId", "==", uid).limit(500).get();
   return snapshot.docs.some((doc) => {
@@ -184,6 +204,7 @@ export async function POST(request: Request) {
     const token = await verifyRequestIdToken(request);
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const db = adminDb();
+    await enforceOrderRateLimit(db, token.uid);
     const item = await resolveItem(db, body);
     if (await existingEntitlement(db, token.uid, item)) {
       return NextResponse.json({ error: "You already have access to this item." }, { status: 409 });
@@ -193,8 +214,13 @@ export async function POST(request: Request) {
     // A coupon and referral code cannot be combined. Referral credits are
     // accepted only for package checkout, matching the original checkout.
     const packagePurchase = item.purchaseType === "subjectPackage" || item.purchaseType === "compulsoryPackage";
-    const couponId = packagePurchase ? clean(body.couponId, 150) : "";
+    let couponId = packagePurchase ? clean(body.couponId, 150) : "";
+    const couponCodeInput = packagePurchase ? clean(body.couponCode, 80).toUpperCase().replace(/\s+/g, "") : "";
     const referralCodeInput = packagePurchase ? clean(body.referralCode, 80).toUpperCase().replace(/\s+/g, "") : "";
+    if (!couponId && couponCodeInput) {
+      const matchingCoupons = await db.collection("coupons").where("code", "==", couponCodeInput).limit(1).get();
+      if (!matchingCoupons.empty) couponId = matchingCoupons.docs[0].id;
+    }
     const requestedCredits = packagePurchase ? Math.max(0, Math.floor(Number(body.creditsUsed) || 0)) : 0;
     let couponDiscount = 0;
     let couponCode: string | null = null;
@@ -304,7 +330,14 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({
       success: true, orderId: order.id, amount: amountPaisa, currency: "INR",
-      keyId, itemTitle: item.bookTitle
+      keyId, itemTitle: item.bookTitle,
+      summary: {
+        listPrice: item.realPrice,
+        couponDiscount,
+        referralDiscount,
+        creditsUsed,
+        finalAmount
+      }
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     if (error instanceof OrderInputError) return NextResponse.json({ error: error.message }, { status: error.status });
