@@ -164,7 +164,7 @@ async function resolveItem(db: Firestore, body: Record<string, unknown>): Promis
   const booksSnapshot = await db.collection(LEGACY_COLLECTIONS.books).limit(500).get();
   const books = booksSnapshot.docs.filter((doc) => {
     const book = doc.data();
-    return active(book) && streamsFor(book).includes(stream) &&
+    return active(book) && book.hasSecureAsset === true && streamsFor(book).includes(stream) &&
       clean(book.semester, 20) === semester && mediumMatches(book, medium) &&
       book.category !== "YT";
   });
