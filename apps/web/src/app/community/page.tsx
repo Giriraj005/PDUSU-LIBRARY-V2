@@ -14,6 +14,7 @@ export default function CommunityPage() {
   const [title, setTitle] = useState("");
   const [question, setQuestion] = useState("");
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyNotices, setReplyNotices] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -59,6 +60,7 @@ export default function CommunityPage() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Reply could not be sent.");
       setReplyDrafts((old) => ({ ...old, [id]: "" }));
+      setReplyNotices((old) => ({ ...old, [id]: "Reply submitted for moderation." }));
       await loadReplies(id);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Reply could not be sent."); }
     finally { setBusy(false); }
@@ -71,6 +73,7 @@ export default function CommunityPage() {
     <section className="community-list"><h2>Published questions</h2>{loading && <p className="empty-state">Loading community…</p>}{!loading && !items.length && <p className="empty-state">No published questions yet. Be the first to ask.</p>}
       {items.map((item) => <article className="community-card" key={item.id}><div className="notice-meta"><span>{[item.stream, item.semester, item.subject].filter(Boolean).join(" · ") || "Student question"}</span><span>{item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-IN") : ""}</span></div><h3>{item.title}</h3><p>{item.question}</p><button className="text-button" type="button" onClick={() => void loadReplies(item.id)}>View replies</button>
         {(replies[item.id] || []).map((reply) => <blockquote className="community-reply" key={reply.id}>{reply.message}</blockquote>)}
+        {replyNotices[item.id] && <p className="form-message" role="status">{replyNotices[item.id]}</p>}
         {user && <div className="community-reply-form"><input value={replyDrafts[item.id] || ""} onChange={(e) => setReplyDrafts((old) => ({ ...old, [item.id]: e.target.value }))} maxLength={2000} placeholder="Write a helpful reply…" /><button className="button button-quiet" disabled={busy} onClick={() => void submitReply(item.id)}>Reply</button></div>}
       </article>)}
     </section>

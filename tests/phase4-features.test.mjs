@@ -27,6 +27,7 @@ test("community public responses omit account identifiers and private questions 
   assert.match(replies, /question\.exists/);
   assert.match(replies, /data\.published === true/);
   assert.match(replies, /data\.status === "published"/);
+  assert.match(replies, /status: "pending", published: false/);
 });
 
 test("helpdesk reads are owner-scoped and admin updates require server-side authorization", async () => {
@@ -47,6 +48,8 @@ test("university publishing and community moderation are protected by requireAdm
   assert.equal((moderation.match(/requireAdmin\(request\)/g) || []).length, 2);
   assert.match(university, /Links must be valid HTTPS URLs/);
   assert.match(moderation, /\["published", "rejected", "pending"\]/);
+  assert.match(moderation, /communityDoubtReplies/);
+  assert.match(moderation, /kind === "reply"/);
 });
 
 test("PWA service worker caches only public pages and never caches authenticated APIs or screens", async () => {

@@ -44,7 +44,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const message = String(body.message || "").trim();
     if (message.length < 1 || message.length > 2000) return NextResponse.json({ error: "Reply must be 1–2,000 characters." }, { status: 400 });
     const ref = await db.collection("communityDoubtReplies").add({
-      doubtId: id, userId: token.uid, message, status: "published",
+      doubtId: id, userId: token.uid, message, status: "pending", published: false,
       createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
     });
     return NextResponse.json({ success: true, id: ref.id }, { status: 201 });
