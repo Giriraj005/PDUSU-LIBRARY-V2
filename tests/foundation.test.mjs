@@ -162,3 +162,19 @@ test("book, combo and unit-bundle order prices are resolved from server-owned le
   assert.match(fulfill, /unitBookIds/);
   assert.match(fulfill, /bookIds/);
 });
+
+
+test("payment reconciliation is secret-protected, bounded and only fulfills captured matching payments", async () => {
+  const route = await source("apps/web/src/app/api/payments/reconcile/route.ts");
+  assert.match(route, /PAYMENT_RECONCILIATION_SECRET/);
+  assert.match(route, /timingSafeEqual/);
+  assert.match(route, /status", "in", \["created", "authorized"\]/);
+  assert.match(route, /createdAt/);
+  assert.match(route, /limit\(50\)/);
+  assert.match(route, /slice\(0, 10\)/);
+  assert.match(route, /payment\.status === "captured"/);
+  assert.match(route, /payment\.order_id === doc\.id/);
+  assert.match(route, /finalAmountPaisa/);
+  assert.match(route, /fulfillCapturedPayment/);
+  assert.doesNotMatch(route, /export async function GET/);
+});
