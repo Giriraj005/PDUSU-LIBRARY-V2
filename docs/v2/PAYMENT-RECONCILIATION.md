@@ -24,11 +24,21 @@ The existing Firebase `paymentOrders` query uses `status IN [created, authorized
 
 ## Scheduling
 
-After deployment approval and configuration, invoke this endpoint from a trusted scheduler every 5–10 minutes. Send the secret in the Authorization header. Do not expose this endpoint as a public browser action.
+A GitHub Actions workflow is committed at .github/workflows/payment-reconciliation.yml. It runs every 15 minutes on the repository's default branch and can also be started manually. Before it can send a request, configure:
+
+- Repository variable PDUSU_APP_URL with the deployed HTTPS origin (no path suffix).
+- Repository secret PAYMENT_RECONCILIATION_SECRET with a strong random value.
+- The same PAYMENT_RECONCILIATION_SECRET in the deployed server environment, alongside RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.
+
+The workflow safely skips while these values are absent. Scheduled runs begin only after the workflow is merged to the default branch; adding the workflow to develop does not activate production scheduling. Do not expose this endpoint as a public browser action.
+
+## Razorpay webhook configuration
+
+Configure the Razorpay webhook URL to POST to /api/payments/webhook and subscribe to both payment.captured and payment.failed. Set RAZORPAY_WEBHOOK_SECRET on the server to the matching webhook secret. The captured event fulfils the purchase; the failed event releases coupon/credit reservations only after the payment and all payments listed for the order are confirmed failed.
 
 ## Reservation release policy
 
-Coupon and referral-credit reservations are created when a Razorpay order is created and consumed atomically on captured payment. A signed payment.failed webhook re-fetches the payment and order payments from Razorpay. Reservations are released transactionally only when the provider confirms the payment is failed and the order has no authorized or captured payment; repeated webhook delivery is idempotent. There is no timeout-only release for old created/attempted orders with no provider-confirmed terminal payment state, because a delayed capture could otherwise exceed coupon caps or spend referral credits that have already been reused. Razorpay documents the order lifecycle and states that a failed payment attempt must use a new order: https://razorpay.com/docs/payments/orders.
+Coupon and referral-credit reservations are created when a Razorpay order is created and consumed atomically on captured payment. A signed payment.failed webhook re-fetches the payment and order payments from Razorpay. Reservations are released transactionally only when the provider confirms that payment as failed and every payment listed for the order is failed; any other state (including authorized, captured, refunded or unknown) blocks release. Repeated webhook delivery is idempotent. There is no timeout-only release for old created/attempted orders with no provider-confirmed terminal payment state, because a delayed capture could otherwise exceed coupon caps or spend referral credits that have already been reused. Razorpay documents the order lifecycle and states that a failed payment attempt must use a new order: https://razorpay.com/docs/payments/orders.
 
 ## Limitations / next work
 
