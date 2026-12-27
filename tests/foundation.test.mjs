@@ -300,3 +300,21 @@ test("failed Razorpay payments release reservations only after provider confirma
   assert.match(release, /transaction\.delete/);
   assert.match(release, /order\.status === "paid"/);
 });
+
+
+test("coupon administration is admin-only and never edits usage accounting", async () => {
+  const route = await source("apps/web/src/app/api/admin/coupons/route.ts");
+  const page = await source("apps/web/src/app/admin/coupons/page.tsx");
+  const consolePage = await source("apps/web/src/app/admin/admin-console.tsx");
+  assert.match(route, /requireAdmin/);
+  assert.match(route, /export async function GET/);
+  assert.match(route, /export async function POST/);
+  assert.match(route, /export async function PATCH/);
+  assert.match(route, /transaction\.create\(ref/);
+  assert.match(route, /transaction\.update\(ref/);
+  assert.match(route, /usedCount \+ reservedCount/);
+  assert.doesNotMatch(route, /usedCount:\s*0.*PATCH|reservedCount:\s*0.*PATCH|export async function DELETE/);
+  assert.match(page, /Deactivate/);
+  assert.match(page, /reservedCount/);
+  assert.match(consolePage, /href="\/admin\/coupons"/);
+});
