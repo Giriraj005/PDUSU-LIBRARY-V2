@@ -16,7 +16,12 @@ function text(value: unknown, max = 160): string {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
 }
 
-function withoutYtSecrets(data: Record<string, unknown>) {\n  const { ytPasswordHmac, ytPasswordHash, ytCodeHash, ytPassword, ytCode, ...safe } = data;\n  return safe;\n}\n\nfunction price(value: unknown): number {
+function withoutYtSecrets(data: Record<string, unknown>) {
+  const { ytPasswordHmac, ytPasswordHash, ytCodeHash, ytPassword, ytCode, ...safe } = data;
+  return safe;
+}
+
+function price(value: unknown): number {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0 || amount > 100000) throw new InputError("Enter a valid price.");
   return Math.round(amount * 100) / 100;
