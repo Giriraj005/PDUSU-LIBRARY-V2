@@ -129,6 +129,7 @@ export async function POST(request: Request) {
           workerResultStatus: String(workerResult.resultStatus || ""),
           lastError: String(workerResult.reason || ""),
           leaseUntil: FieldValue.delete(),
+          ...(resultFound ? { hasManualResult: false, manualWorkerResult: FieldValue.delete() } : {}),
           updatedAt: FieldValue.serverTimestamp()
         };
 
