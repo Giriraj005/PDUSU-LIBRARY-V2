@@ -202,6 +202,9 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   assert.match(checkoutUi, /Use referral credits/);
   assert.match(checkoutUi, /couponCode:/);
   assert.match(checkoutUi, /referralCode:/);
+  assert.ok(checkoutUi.indexOf("await loadCheckout()") < checkoutUi.indexOf('fetch("/api/payments/order"'));
+  const libraryCheckoutUi = await source("apps/web/src/app/library/purchase-button.tsx");
+  assert.ok(libraryCheckoutUi.indexOf("await loadCheckout()") < libraryCheckoutUi.indexOf('fetch("/api/payments/order"'));
 });
 
 test("payment fulfillment atomically applies coupon usage, referral reward, credit debit and notifications", async () => {
@@ -284,6 +287,7 @@ test("failed Razorpay payments release reservations only after provider confirma
   assert.match(webhook, /client\.payments\.fetch/);
   assert.match(webhook, /client\.orders\.fetchPayments/);
   assert.match(webhook, /activePayment/);
+  assert.match(webhook, /!\["failed", "refunded"\]\.includes/);
   assert.match(webhook, /releaseFailedPaymentReservations/);
   assert.match(release, /runTransaction/);
   assert.match(release, /paymentFailureEffects/);
