@@ -4,10 +4,10 @@
 Inspect both supplied backups, map features and APIs, identify Firebase project candidate `giriraj-pareek`, define domain boundaries and security invariants. No live Firebase writes.
 
 ## Stage 1 — repository foundation
-Monorepo, Next.js App Router, shared packages, isolated worker workspace, env template, implementation rules, health endpoint and smoke tests. Acceptance: typecheck, tests and build pass; no secrets committed.
+Monorepo, Next.js App Router, shared packages, isolated worker workspace, env template, implementation rules, health endpoint and smoke tests. Acceptance: typecheck, tests and build pass; no secrets committed. Implemented on develop; latest branch CI is the release verification source.
 
 ## Stage 2 — Firebase integration and security
-Verify access and configuration names without exposing values. Implement sign-in, registration, password reset and profiles. Define and test Firestore rules. Admin roles use custom claims/server-controlled records. Acceptance: student cannot access another student's private data or self-grant admin.
+Verify access and configuration names without exposing values. Implement sign-in, registration, password reset and profiles. Define and test Firestore rules. Admin roles use custom claims/server-controlled records. Acceptance: student cannot access another student's private data or self-grant admin. Implemented in code with Firestore Emulator tests; live Firestore rules remain unchanged until explicit deployment approval and legacy-client compatibility review.
 
 ## Stage 3 — catalog and library
 Course/semester/subject/unit schema, admin CRUD, content publication, protected PDF/HTML delivery, YouTube access and entitlements. Acceptance: unpublished/paid content is inaccessible without entitlement.
