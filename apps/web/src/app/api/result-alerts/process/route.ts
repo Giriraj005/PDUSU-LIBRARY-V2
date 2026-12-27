@@ -90,25 +90,33 @@ export async function POST(request: Request) {
       try {
         const registrationSnapshot = await db.collection(LEGACY_COLLECTIONS.resultRegistrations).doc(String(item.registrationId)).get();
         const registration = registrationSnapshot.exists ? registrationSnapshot.data() || {} : {};
-        const response = await fetch(endpoint, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-worker-secret": workerSecret
-          },
-          body: JSON.stringify({
-            rollNo: String(item.rollNo),
-            yearPart: String(item.yearPart),
-            resultType: String(item.resultType || "MAIN"),
-            dob: String(registration.dateOfBirth || item.dateOfBirth || ""),
-            formUrl
-          }),
-          signal: AbortSignal.timeout(90000),
-          cache: "no-store"
-        });
-        const workerResult = await response.json().catch(() => null) as Record<string, unknown> | null;
-        if (!response.ok || !workerResult || workerResult.success !== true) {
-          throw new Error(String(workerResult?.error || "Result worker request failed."));
+        let workerResult: Record<string, unknown> | null = null;
+        if (item.hasManualResult === true && item.manualWorkerResult && typeof item.manualWorkerResult === "object") {
+          workerResult = item.manualWorkerResult as Record<string, unknown>;
+        } else {
+          const response = await fetch(endpoint, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-worker-secret": workerSecret
+            },
+            body: JSON.stringify({
+              rollNo: String(item.rollNo),
+              yearPart: String(item.yearPart),
+              resultType: String(item.resultType || "MAIN"),
+              dob: String(registration.dateOfBirth || item.dateOfBirth || ""),
+              formUrl
+            }),
+            signal: AbortSignal.timeout(90000),
+            cache: "no-store"
+          });
+          workerResult = await response.json().catch(() => null) as Record<string, unknown> | null;
+          if (!response.ok || !workerResult || workerResult.success !== true) {
+            throw new Error(String(workerResult?.error || "Result worker request failed."));
+          }
+        }
+        if (!workerResult || workerResult.success !== true) {
+          throw new Error("Manual result data is incomplete. Re-open the CAPTCHA session.");
         }
 
         const needsHuman = workerResult.needsHuman === true || workerResult.resultStatus === "captcha_required";
