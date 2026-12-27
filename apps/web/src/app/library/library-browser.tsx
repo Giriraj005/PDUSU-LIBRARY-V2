@@ -74,7 +74,7 @@ export default function LibraryBrowser() {
             <div className="library-flags">{book.hasSecureAsset && <span>Protected content</span>}{book.hasVideo && <span>Video available</span>}{book.hasYtPassword && <span>Access code required</span>}</div>
             {book.youtubeUrl && <a className="book-access-button" href={book.youtubeUrl} target="_blank" rel="noopener noreferrer">Watch class video ↗</a>}
             {book.hasSecureAsset && <BookAccessButton bookId={book.id} requiresCode={book.category === "YT" && book.hasYtPassword === true} />}
-            {Number(book.price || 0) > 0 && book.category !== "YT" && <LibraryPurchaseButton itemType="book" title={book.title || "Study material"} payload={{ bookId: book.id, stream: book.stream || (book.streams || [])[0] || "", semester: String(book.semester || ""), medium: book.medium || (book.mediums || [])[0] || "" }} />}
+            {book.hasSecureAsset === true && Number(book.price || 0) > 0 && book.category !== "YT" && <LibraryPurchaseButton itemType="book" title={book.title || "Study material"} payload={{ bookId: book.id, stream: book.stream || (book.streams || [])[0] || "", semester: String(book.semester || ""), medium: book.medium || (book.mediums || [])[0] || "" }} />}
           </article>
         ))}
       </section>
