@@ -74,7 +74,6 @@ export default function DashboardHome() {
         <a href="/packages"><span>02 / PURCHASE</span><h2>Subject packages</h2><p>Browse published packages and purchase securely through Razorpay.</p><b>Explore packages ↗</b></a>
         <a href="/results"><span>02 / UNIVERSITY</span><h2>Result alerts</h2><p>Manage your university result alert registration.</p><b>View result alerts ↗</b></a>
         <a href="/account/refunds"><span>03 / ACCOUNT</span><h2>Refund requests</h2><p>Submit and track a manual review request for a paid order.</p><b>View refund requests ↗</b></a>
-        <a href="/notices"><span>03 / UPDATES</span><h2>University notices</h2><p>Keep up with notices and academic announcements.</p><b>View notices ↗</b></a>
         {profile?.isAdmin && <a href="/admin"><span>04 / MANAGEMENT</span><h2>Admin console</h2><p>Manage content and platform operations.</p><b>Open admin ↗</b></a>}
       </section>
       <section className="student-welcome">
