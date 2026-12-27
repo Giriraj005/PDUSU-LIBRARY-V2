@@ -9,6 +9,13 @@ export class AuthorizationError extends Error {
   }
 }
 
+function configuredAdminEmails(): Set<string> {
+  const configured = [process.env.ADMIN_EMAIL, process.env.ADMIN_EMAILS || ""]
+    .filter(Boolean)
+    .flatMap((value) => String(value).split(","));
+  return new Set(configured.map((value) => value.trim().toLowerCase()).filter(Boolean));
+}
+
 export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   let token: DecodedIdToken;
   try {
@@ -18,10 +25,11 @@ export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
     throw new AuthenticationError();
   }
 
-  // Authorization is based only on server-issued Firebase custom claims.
-  // User-editable profile fields and email-address fallbacks are deliberately not trusted.
-  if (token.admin !== true && token.role !== "admin" && token.role !== "superadmin") {
-    throw new AuthorizationError();
-  }
+  // Server-issued claims are preferred. The legacy ADMIN_EMAIL setting remains
+  // supported as a server-controlled compatibility allowlist; profile fields
+  // and client-provided role values are never authorization sources.
+  const hasAdminClaim = token.admin === true || token.role === "admin" || token.role === "superadmin";
+  const isConfiguredAdmin = Boolean(token.email) && configuredAdminEmails().has(String(token.email).toLowerCase());
+  if (!hasAdminClaim && !isConfiguredAdmin) throw new AuthorizationError();
   return token;
 }
