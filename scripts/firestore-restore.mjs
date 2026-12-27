@@ -15,6 +15,10 @@ function keyFromEnv() {
 function connect() {
   const projectId = String(process.env.FIREBASE_PROJECT_ID || "").trim();
   if (!projectId) throw new Error("FIREBASE_PROJECT_ID is required.");
+  if (process.env.FIRESTORE_EMULATOR_HOST) {
+    const app = initializeApp({ projectId }, "pdusu-firestore-restore");
+    return { db: getFirestore(app), projectId };
+  }
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
   const account = raw ? JSON.parse(raw) : {
     project_id: projectId,

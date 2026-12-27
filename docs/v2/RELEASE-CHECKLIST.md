@@ -55,7 +55,7 @@ Before release, an operator with access to the existing giriraj-pareek project m
 
 The scripts npm run backup:firestore and npm run restore:firestore -- <backup-file> create and restore an encrypted local backup of Firestore documents and nested subcollections using AES-256-GCM. This does not back up Firebase Authentication users, Supabase image objects, provider credentials or Cloudflare configuration. Set a private 32-byte FIRESTORE_BACKUP_ENCRYPTION_KEY locally. The output is written under backups/, excluded from Git and created with owner-only permissions.
 
-Restore is dry-run by default. Applying a restore requires both --apply and an exact --confirm-project=<projectId>. Restore uses merge writes and never deletes documents. Test first against a disposable Firebase Emulator or non-production project. Do not run a restore against production without separate explicit approval.
+Restore is dry-run by default. Applying a restore requires both --apply and an exact --confirm-project=<projectId>. Restore uses merge writes and never deletes documents. CI runs an encrypted backup/restore round-trip against the Firestore Emulator, including dry-run and nested-subcollection restoration. A separate non-production Firebase project drill is still required before release. Do not run a restore against production without separate explicit approval.
 
 ## 5. Final release gates
 

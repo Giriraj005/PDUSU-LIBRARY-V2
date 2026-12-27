@@ -20,7 +20,8 @@
     "check": "npm run typecheck && npm test",
     "test:rules": "node --test tests/firestore-rules.rules.mjs",
     "backup:firestore": "node scripts/firestore-backup.mjs",
-    "restore:firestore": "node scripts/firestore-restore.mjs"
+    "restore:firestore": "node scripts/firestore-restore.mjs",
+    "test:backup": "node --test tests/phase6-backup-emulator.test.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "5.0.2",

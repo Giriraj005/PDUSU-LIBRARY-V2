@@ -45,3 +45,13 @@ test("backup and restore scripts pass Node syntax validation", () => {
     execFileSync(process.execPath, ["--check", fileURLToPath(new URL("../scripts/" + file, import.meta.url))]);
   }
 });
+
+test("backup and restore integration test is wired into Firestore Emulator CI", async () => {
+  const integration = await source("tests/phase6-backup-emulator.test.mjs");
+  const workflow = await source(".github/workflows/ci.yml");
+  const pkg = JSON.parse(await source("package.json"));
+  assert.match(integration, /skip: !emulatorHost/);
+  assert.match(integration, /--confirm-project=/);
+  assert.match(workflow, /npm run test:rules && npm run test:backup/);
+  assert.equal(pkg.scripts["test:backup"], "node --test tests/phase6-backup-emulator.test.mjs");
+});
