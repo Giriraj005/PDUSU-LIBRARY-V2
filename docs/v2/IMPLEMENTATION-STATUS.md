@@ -42,7 +42,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - The V2 Firestore rules are committed in `firestore.rules`, with default-deny fallback, admin/owner boundaries, protected payment/referral balances, safe public metadata, and CAB location/preferences validation. `firestore.indexes.json` includes the payment reconciliation composite index. Emulator tests run in CI; live rules and indexes have not been deployed.
 
 - Student refund request page and API for paid orders; one request per order, authenticated ownership checks and server-side transaction.
-- Admin-only refund review queue with constrained status transitions, required admin notes and append-only review-event history. This is manual record keeping only: it does not call Razorpay refunds and never changes purchase/access entitlements.
+- Admin-only refund review queue with constrained status transitions, required admin notes and append-only review-event history. Recording a manually processed refund requires the actual Razorpay refund ID and amount, rejects duplicate provider refund IDs, and records both in the audit history for the student and administrator. This is manual record keeping only: it does not call Razorpay refunds and never changes purchase/access entitlements.
 
 ## Not yet complete
 
