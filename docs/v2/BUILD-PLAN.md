@@ -19,7 +19,7 @@ Razorpay orders, captured payment verification, signed captured/failed webhooks,
 Student management, role-specific views, content publishing, manual grants, coupon create/edit/deactivate management, read-only payment/reservation ledger, student refund requests and admin manual-review queue with append-only review history. Automatic refund issuance and access revocation remain blocked pending owner-approved policy. Acceptance: permission matrix tests.
 
 ## Stage 6 — result alerts and worker
-Canonical registration/consent model, queue leases/retries/dead-letter handling, reviewed port of parser/catalog/discovery, official-host allowlist, worker authentication, CAPTCHA manual flow, notification deduplication. Acceptance: no public PII lookup and no arbitrary URL fetch.
+Canonical registration/consent model, queue leases/retries/dead-letter handling, validated legacy-synced official form options with static allowlisted fallback, worker authentication, CAPTCHA manual flow, consent-aware WhatsApp and generic non-identifying Telegram group notices, scheduled processing, admin queue/source monitoring and manual retry controls. Acceptance: no public PII lookup, no arbitrary URL fetch, no notification without channel consent. Core application workflows are implemented on develop. Porting and hardening the existing Cloudflare worker source into the monorepo remains a separate completion gate; the current app calls the existing deployed worker.
 
 ## Stage 7 — university services and community
 Notices, timetables, doubts, answers, helpdesk and notifications. Acceptance: source validation, moderation and ownership tests.
