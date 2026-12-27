@@ -7,6 +7,15 @@ export const RESULT_FORM_URLS: Record<string, string> = {
   MA_CREDIT: "https://result26.shekhauniexam.in/MASemesterResult_credit.aspx"
 };
 
+export function guessResultFormKey(yearPart: string): string {
+  const value = yearPart.trim().toUpperCase();
+  if (value.includes("PART") && /^(B\\.A|B\\.SC|B\\.COM|B\\.B\\.A|B\\.C\\.A)/.test(value)) return "UG_ANNUAL";
+  if (value.includes("FINAL") || value.includes("PREVIOUS")) return "PG_ANNUAL";
+  if (value.includes("B.ED") || value.includes("M.ED")) return "UGBED";
+  if (/^(M\\.|MA |M\\.A|M\\.SC|M\\.COM|M\\.C\\.A|M\\.B\\.A|L\\.L\\.M)/.test(value)) return "PG_NEP";
+  return "UG_NEP";
+}
+
 export function resultWorkerUrl(path: string): string {
   const raw = process.env.RESULT_WORKER_URL || process.env.WORKER_URL || "";
   const parsed = new URL(raw);
