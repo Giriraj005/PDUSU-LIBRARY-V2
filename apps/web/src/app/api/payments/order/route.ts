@@ -276,7 +276,7 @@ export async function POST(request: Request) {
         }
         tx.update(couponRef!, { reservedCount: reservedCount + 1, updatedAt: new Date() });
         tx.create(reservationRef, { orderId: order.id, couponId, userId: token.uid, status: "reserved", createdAt: new Date() });
-        if (userReservationRef) tx.create(userReservationRef, { orderId: order.id, couponId, userId: token.uid, createdAt: new Date() });
+        if (userReservationRef && coupon.oneUsePerUser === true) tx.create(userReservationRef, { orderId: order.id, couponId, userId: token.uid, createdAt: new Date() });
       } else if (couponId) {
         throw new OrderInputError("Coupon no longer exists.", 409);
       }
