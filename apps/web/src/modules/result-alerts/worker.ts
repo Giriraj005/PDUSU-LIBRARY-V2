@@ -11,7 +11,7 @@ export function resultWorkerUrl(path: string): string {
   const raw = process.env.RESULT_WORKER_URL || process.env.WORKER_URL || "";
   const parsed = new URL(raw);
   if (parsed.protocol !== "https:") throw new Error("Result worker URL must use HTTPS.");
-  parsed.pathname = parsed.pathname.replace(/\/+$/, "");
+  parsed.pathname = (parsed.pathname.endsWith("/fetch-result") ? parsed.pathname.slice(0, -"/fetch-result".length) : parsed.pathname).replace(/\/+$/, "");
   parsed.pathname += "/" + path.replace(/^\/+/, "");
   return parsed.toString();
 }
