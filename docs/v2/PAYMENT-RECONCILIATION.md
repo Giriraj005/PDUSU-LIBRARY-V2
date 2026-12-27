@@ -26,6 +26,10 @@ The existing Firebase `paymentOrders` query uses `status IN [created, authorized
 
 After deployment approval and configuration, invoke this endpoint from a trusted scheduler every 5–10 minutes. Send the secret in the Authorization header. Do not expose this endpoint as a public browser action.
 
+## Reservation release policy
+
+Coupon and referral-credit reservations are created when a Razorpay order is created. They are consumed atomically on captured payment. They are not automatically released for old created or authorized local records. Razorpay Orders can remain in created or attempted states until a payment is captured; a failed/absent payment attempt is not by itself a provider-confirmed terminal order state. Releasing reservations early could allow a late captured payment to exceed coupon caps or spend referral credits that have already been used by another order. See https://razorpay.com/docs/payments/orders.
+
 ## Limitations / next work
 
-This endpoint is a recovery mechanism, not a full ledger or refund system. Coupon usage, referral rewards, referral-credit redemption and payment notifications are now applied inside the shared atomic fulfillment transaction, so reconciliation uses the same exactly-once effects as browser verification and signed webhooks.Refund issuance/reversal, refunded-access policy and admin payment operations are not implemented: the legacy backup contains only a draft policy checklist, not owner-approved eligibility or access-revocation rules. No live schedule, Firebase index, payment, or environment variable was changed by adding this code.
+This endpoint is a recovery mechanism, not a full ledger or refund system. Coupon usage, referral rewards, referral-credit redemption and payment notifications are applied inside the shared atomic fulfillment transaction, so reconciliation uses the same exactly-once effects as browser verification and signed webhooks. A trusted schedule and server-only configuration must be added only after deployment approval. Refund issuance/reversal and refunded-access policy remain intentionally manual because the legacy backup contains only a draft policy checklist, not owner-approved eligibility or access-revocation rules. No live schedule, Firebase index, payment, or environment variable was changed by adding this code.
