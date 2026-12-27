@@ -22,7 +22,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - DNS/IP validation and redirect revalidation for outbound protected PDF requests.
 - Admin-only YT six-digit code setting, legacy hash verification/upgrade, attempt limiting and 30-minute access grants.
 - Existing subject package catalogue and package-material collections, including PDF/HTML/existing-book assets, medium filtering, purchase/manual access checks and the one-time Detailed Notes Unit 1 demo.
-- Server-priced Razorpay order creation, captured-payment verification, idempotent purchase creation and signed webhook handling.
+- Server-priced Razorpay package order creation, captured-payment verification, idempotent purchase creation and signed webhook handling.
 - Result-alert registration/status integration with existing Firestore collections.
 - Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
 - Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
@@ -30,6 +30,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 ## Not yet complete
 
+- Direct book, combo and unit-bundle checkout/access flows.
 - Full promotion migration: coupon reservations/caps, referral discount/reward accounting and safe referral-credit reservations.
 - Payment refund/reconciliation and admin payment operations.
 - Result notification retry/outbox, Telegram flows, source discovery and monitoring UI.
