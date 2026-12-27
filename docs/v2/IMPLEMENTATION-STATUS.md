@@ -1,0 +1,44 @@
+# V2 implementation status
+
+Last updated: 2026-12-27
+
+## Backend continuity
+
+V2 uses the existing Firebase project `giriraj-pareek`. It does not create a Firebase project, replace Firestore, migrate existing student records, or use Firebase Storage.
+
+The existing collections are reused, including:
+- Identity and catalogue: `users`, `books`, `bookAssets`, `subjectPackages`
+- Payments and access: `paymentOrders`, `purchases`, `coupons`, `manualAccess`, `manualPaidAccess`, `ytAccessGrants`
+- Result alerts: `result_registrations`, `result_queue`, `result_outputs`, `result_sources`, `result_logs`
+- Notifications: `notifications`
+
+The existing Cloudflare result-worker service is called through server-to-server HTTPS using the worker secret in a request header. The V2 web app does not accept user-supplied result form URLs; it maps trusted form keys to the official Shekhawati result forms.
+
+## Implemented in the V2 repository
+
+- Firebase client and Admin SDK adapters target the existing project.
+- Verified Firebase ID-token authentication and profile bootstrap that merges only allowed fields into the existing `users/{uid}` document.
+- Public library catalogue and protected content reader, including purchase/manual grants and expiring YT password grants.
+- DNS/IP validation and redirect revalidation for outbound protected PDF requests.
+- Admin-only YT six-digit code setting, legacy hash verification/upgrade, attempt limiting and 30-minute access grants.
+- Existing subject package catalogue, server-priced Razorpay order creation, captured-payment verification, idempotent purchase creation and signed webhook handling.
+- Result-alert registration/status integration with existing Firestore collections.
+- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
+- Admin-only catalogue create/edit/archive APIs and a catalogue management screen.
+- CI workflow runs dependency installation, TypeScript checks, tests and a production build.
+
+## Not yet complete
+
+- Full promotion migration: coupon reservations/caps, referral discount/reward accounting and safe referral-credit reservations.
+- Payment refund/reconciliation and admin payment operations.
+- Result notification retry/outbox, Telegram flows, source discovery and monitoring UI.
+- Full university notices, timetable, community and helpdesk modules.
+- Complete responsive QA, accessibility pass, live Firestore rules verification and backup/restore drill.
+
+## Operational boundaries
+
+- Existing production Firebase data and rules have not been changed.
+- No new Firebase project or Storage bucket has been created.
+- No new Cloudflare Worker or Vercel production deployment has been created.
+- The existing worker and Vercel environment variables must be reconnected to the V2 deployment when deployment is approved.
+- Do not run migrations, delete legacy collections, rotate existing secrets or change production rules without explicit approval.
