@@ -210,6 +210,7 @@ export async function PATCH(request: Request) {
     if (body.entityType === "book") {
       const { public: publicData, asset } = bookFields(body);
       const ref = db.collection(LEGACY_COLLECTIONS.books).doc(id);
+      if (!(await ref.get()).exists) throw new InputError("Resource not found.", 404);
       const batch = db.batch();
       batch.set(ref, publicData, { merge: true });
       batch.set(db.collection(LEGACY_COLLECTIONS.bookAssets).doc(id), asset, { merge: true });
@@ -217,7 +218,9 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ success: true });
     }
     if (body.entityType === "package") {
-      await db.collection(LEGACY_COLLECTIONS.subjectPackages).doc(id).set(packageFields(body), { merge: true });
+      const ref = db.collection(LEGACY_COLLECTIONS.subjectPackages).doc(id);
+      if (!(await ref.get()).exists) throw new InputError("Package not found.", 404);
+      await ref.set(packageFields(body), { merge: true });
       return NextResponse.json({ success: true });
     }
     throw new InputError("Choose a valid catalogue item type.");
@@ -233,7 +236,9 @@ export async function DELETE(request: Request) {
     const collection = body.entityType === "book" ? LEGACY_COLLECTIONS.books :
       body.entityType === "package" ? LEGACY_COLLECTIONS.subjectPackages : "";
     if (!collection) throw new InputError("Choose a valid catalogue item type.");
-    await adminDb().collection(collection).doc(id).set({
+    const ref = adminDb().collection(collection).doc(id);
+    if (!(await ref.get()).exists) throw new InputError("Catalogue item not found.", 404);
+    await ref.set({
       active: false,
       published: false,
       archived: true,
