@@ -4,6 +4,8 @@ This workspace contains a hardened reimplementation of the already-deployed lega
 
 Preserve the existing Cloudflare Worker name, Durable Object class, binding, migration tag and production service until an explicitly approved cutover.
 
+The manual CAPTCHA session API supports manual admin handling in the existing CAPTCHA queue; the worker does not automate CAPTCHA solving. Do not create or deploy a replacement worker while the current production service remains in use.
+
 ## Contract
 - `POST /fetch-result`: server-to-server result lookup.
 - `GET /fetch-result`: legacy-compatible query payload; authentication remains header-only.
