@@ -28,7 +28,7 @@ After deployment approval and configuration, invoke this endpoint from a trusted
 
 ## Reservation release policy
 
-Coupon and referral-credit reservations are created when a Razorpay order is created. They are consumed atomically on captured payment. They are not automatically released for old created or authorized local records. Razorpay Orders can remain in created or attempted states until a payment is captured; a failed/absent payment attempt is not by itself a provider-confirmed terminal order state. Releasing reservations early could allow a late captured payment to exceed coupon caps or spend referral credits that have already been used by another order. See https://razorpay.com/docs/payments/orders.
+Coupon and referral-credit reservations are created when a Razorpay order is created and consumed atomically on captured payment. A signed payment.failed webhook re-fetches the payment and order payments from Razorpay. Reservations are released transactionally only when the provider confirms the payment is failed and the order has no authorized or captured payment; repeated webhook delivery is idempotent. There is no timeout-only release for old created/attempted orders with no provider-confirmed terminal payment state, because a delayed capture could otherwise exceed coupon caps or spend referral credits that have already been reused. Razorpay documents the order lifecycle and states that a failed payment attempt must use a new order: https://razorpay.com/docs/payments/orders.
 
 ## Limitations / next work
 
