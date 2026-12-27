@@ -25,9 +25,10 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Existing subject package catalogue and package-material collections, including PDF/HTML/existing-book assets, medium filtering, purchase/manual access checks and the one-time Detailed Notes Unit 1 demo.
 - Server-priced Razorpay package order creation, captured-payment verification, shared idempotent purchase fulfillment for checkout and signed webhooks.
 - Result-alert registration/status integration with existing Firestore collections.
-- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.\n- Separate cron-protected WhatsApp retry endpoint with consent re-checks, transactional delivery leases, expired-lease recovery, capped attempts, exponential backoff and dead-letter state.\n- WhatsApp template fallback is restricted to Meta's explicit 24-hour customer-service-window error; ambiguous network/time-out failures are not followed by a second send attempt.
+- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
+- A separate cron-authenticated WhatsApp notification retry worker with consent rechecks, transactional leases, bounded attempts and backoff; delivery failures are not treated as proof that a result is missing.\n- Separate cron-protected WhatsApp retry endpoint with consent re-checks, transactional delivery leases, expired-lease recovery, capped attempts, exponential backoff and dead-letter state.\n- WhatsApp template fallback is restricted to Meta's explicit 24-hour customer-service-window error; ambiguous network/time-out failures are not followed by a second send attempt.
 - Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
-- CI workflow runs dependency installation, TypeScript checks, tests and a production build; the latest push and pull-request pipelines passed TypeScript checks, tests and the production build.
+- CI workflow runs dependency installation, TypeScript checks, tests and a production build. Release readiness requires all checks to pass on the latest `develop` head; earlier retry-worker commits exposed failing unit/security assertions, which are being corrected and revalidated.
 
 ## Not yet complete
 
