@@ -14,7 +14,8 @@ type Payment = {
   purchaseType: string; status: string; currency: string; realAmount: number;
   finalAmount: number; couponDiscount: number; referralDiscount: number;
   creditsUsed: number; couponCode: string; referralCode: string;
-  razorpayPaymentId: string; purchaseId: string; createdAt: string | null; paidAt: string | null;
+  razorpayPaymentId: string; lastFailedPaymentId: string; lastPaymentAttemptStatus: string;
+  lastPaymentAttemptFailedAt: string | null; purchaseId: string; createdAt: string | null; paidAt: string | null;
 };
 
 const money = (amount: number, currency: string) => new Intl.NumberFormat("en-IN", {
@@ -95,6 +96,7 @@ export default function AdminPaymentsPage() {
               )}
               <p><small>Order: {payment.orderId}</small></p>
               {payment.razorpayPaymentId && <p><small>Razorpay payment: {payment.razorpayPaymentId}</small></p>}
+              {payment.lastFailedPaymentId && <p><small>Last failed attempt: {payment.lastFailedPaymentId} · {payment.lastPaymentAttemptFailedAt ? new Date(payment.lastPaymentAttemptFailedAt).toLocaleString() : "time unavailable"} · Retry reservation retained</small></p>}
               <p><small>Created: {payment.createdAt ? new Date(payment.createdAt).toLocaleString() : "—"} · Paid: {payment.paidAt ? new Date(payment.paidAt).toLocaleString() : "—"}</small></p>
             </article>
           ))}
