@@ -12,7 +12,7 @@ V2 keeps the existing Firebase project `giriraj-pareek` and reuses the legacy co
 - Video access: `ytAccessGrants`, `ytPasswordAttempts`
 - Results: `result_registrations`, `result_queue`, `result_outputs`, `result_sources`, `result_logs`
 - Notifications: `notifications`
-- Operational controls: `apiAttemptLimits`, `packageDemoViews`, `referralCodes`, `couponReservations`, `couponUserReservations`, `paymentCreditReservations`, `paymentEffects`, `paymentFailureEffects`, `refundRequests`, `refundRequestEvents`
+- Operational controls: `apiAttemptLimits`, `packageDemoViews`, `referralCodes`, `couponReservations`, `couponUserReservations`, `paymentCreditReservations`, `paymentEffects`, `paymentFailureEvents`, `referralTransactions`, `refundRequests`, `refundRequestEvents`
 
 ## Data rules
 
