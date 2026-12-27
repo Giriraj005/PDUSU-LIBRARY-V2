@@ -79,7 +79,13 @@ test("result WhatsApp retries are cron-authenticated, consent-gated, leased and 
   assert.match(route, /studentWhatsAppAttempts/);
   assert.match(route, /dead_letter/);
   assert.match(route, /result26/);
-  assert.match(route, /limit/);
+  assert.match(route, /failedSnapshot/);
+  assert.match(route, /pendingSnapshot/);
+  assert.match(route, /sendingSnapshot/);
+  assert.match(route, /approvedOfficialResultUrl/);
+  assert.match(route, /parsed\.protocol !== "https:"/);
+  assert.match(route, /parsed\.hostname !== "result26\.shekhauniexam\.in"/);
+  assert.match(route, /replace\(\/\^Bearer/);
   assert.doesNotMatch(route, /export async function GET/);
 });
 
