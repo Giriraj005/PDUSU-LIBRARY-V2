@@ -78,3 +78,13 @@ test("result options accept only approved university hosts", async () => {
   assert.match(options, /shekhauniexam\.in/);
   assert.match(options, /parsed\.protocol !== "https:"/);
 });
+
+test("secure library content is token-gated and uses existing entitlement collections", async () => {
+  const route = await source("apps/web/src/app/api/library/content/route.ts");
+  assert.match(route, /verifyRequestIdToken/);
+  for (const name of ["purchases", "manualAccess", "manualPaidAccess", "ytAccessGrants"]) assert.ok(route.includes(name));
+  assert.match(route, /published === false/);
+  assert.match(route, /assertAllowedUrl/);
+  assert.match(route, /Content-Length/);
+  assert.doesNotMatch(route, /request\.json/);
+});

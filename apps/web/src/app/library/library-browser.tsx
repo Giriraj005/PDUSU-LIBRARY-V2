@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import BookAccessButton from "./book-access-button";
 
 type Book = {
   id: string;
@@ -62,7 +63,7 @@ export default function LibraryBrowser() {
             <p>{book.subject || book.description || "University learning material"}</p>
             <div className="library-meta">{[book.stream || (book.streams || []).join(" / "), book.semester ? "Semester " + book.semester : "", book.medium || (book.mediums || []).join(" / "), book.unitNumber ? "Unit " + book.unitNumber : ""].filter(Boolean).join(" · ")}</div>
             <div className="library-flags">{book.hasSecureAsset && <span>Protected content</span>}{book.hasVideo && <span>Video available</span>}{book.hasYtPassword && <span>Access code required</span>}</div>
-            <a className="library-open" href="/login">Sign in to access ↗</a>
+            <BookAccessButton bookId={book.id} />
           </article>
         ))}
       </section>
