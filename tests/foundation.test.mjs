@@ -382,6 +382,19 @@ test("result discovery does not send WhatsApp inline; all result notifications u
   assert.match(retryRoute, /dead_letter/);
 });
 
+test("student consent changes requeue only unsent result notifications and are rechecked before delivery", async () => {
+  const register = await source("apps/web/src/app/api/result-alerts/register/route.ts");
+  const delivery = await source("apps/web/src/app/api/result-alerts/notifications/process/route.ts");
+  assert.match(register, /transaction\.get\(outputRef\)/);
+  assert.match(register, /studentWhatsAppStatus = "pending"/);
+  assert.match(register, /studentTelegramStatus = "pending"/);
+  assert.match(register, /studentWhatsAppSent !== true/);
+  assert.match(register, /studentTelegramSent !== true/);
+  assert.match(delivery, /transaction\.get\(registrationRef\)/);
+  assert.match(delivery, /registration\.consentWhatsAppResult === true/);
+  assert.match(delivery, /registration\.consentTelegramGroup === true/);
+});
+
 test("Telegram group notices require explicit consent and never include student identifiers or marks", async () => {
   const sender = await source("apps/web/src/modules/notifications/telegram.ts");
   const register = await source("apps/web/src/app/api/result-alerts/register/route.ts");
