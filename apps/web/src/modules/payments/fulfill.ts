@@ -80,8 +80,6 @@ export async function fulfillCapturedPayment(input: {
           unitBookIds: Array.isArray(freshOrder.unitBookIds) ? freshOrder.unitBookIds : [],
           subject: String(freshOrder.subject || "")
         } : {}),
-        ...(freshOrder.stream ? { stream: freshOrder.stream } : {}),
-        ...(freshOrder.semester ? { semester: freshOrder.semester } : {}),
         programType: freshOrder.programType || null,
         courseId: freshOrder.courseId || null,
         subCourseId: freshOrder.subCourseId || null,
