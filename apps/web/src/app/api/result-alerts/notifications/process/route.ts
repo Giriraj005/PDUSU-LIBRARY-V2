@@ -63,12 +63,16 @@ export async function POST(request: Request) {
 
   try {
     const db = adminDb();
-    const snapshot = await db.collection(LEGACY_COLLECTIONS.resultOutputs)
-      .where("studentWhatsAppStatus", "in", ["failed", "pending", "sending"])
-      .limit(20).get();
+    const outputs = db.collection(LEGACY_COLLECTIONS.resultOutputs);
+    const [failedSnapshot, pendingSnapshot, sendingSnapshot] = await Promise.all([
+      outputs.where("studentWhatsAppStatus", "==", "failed").limit(10).get(),
+      outputs.where("studentWhatsAppStatus", "==", "pending").limit(10).get(),
+      outputs.where("studentWhatsAppStatus", "==", "sending").limit(10).get()
+    ]);
+    const candidates = [...failedSnapshot.docs, ...pendingSnapshot.docs, ...sendingSnapshot.docs];
     const results: Array<{ outputId: string; status: string }> = [];
 
-    for (const outputDoc of snapshot.docs) {
+    for (const outputDoc of candidates) {
       if (results.length >= 3) break;
       const output = outputDoc.data();
       const queueDoc = await db.collection(LEGACY_COLLECTIONS.resultQueue).doc(outputDoc.id).get();
