@@ -223,10 +223,11 @@ export async function POST(request: Request) {
     // A coupon and referral code cannot be combined. Referral credits are
     // accepted only for package checkout, matching the original checkout.
     const packagePurchase = item.purchaseType === "subjectPackage" || item.purchaseType === "compulsoryPackage";
-    let couponId = packagePurchase ? clean(body.couponId, 150) : "";
+    // Coupon IDs are server-resolved only; never let a client bypass the code gate.
     const couponCodeInput = packagePurchase ? clean(body.couponCode, 80).toUpperCase().replace(/\s+/g, "") : "";
     const referralCodeInput = packagePurchase ? clean(body.referralCode, 80).toUpperCase().replace(/\s+/g, "") : "";
-    if (!couponId && couponCodeInput) {
+    let couponId = "";
+    if (couponCodeInput) {
       const matchingCoupons = await db.collection("coupons").where("code", "==", couponCodeInput).limit(2).get();
       if (matchingCoupons.docs.length !== 1) throw new OrderInputError("Coupon code is invalid or ambiguous.", 409);
       couponId = matchingCoupons.docs[0].id;
