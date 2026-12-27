@@ -216,10 +216,14 @@ test("admin payment ledger is read-only, server-authorized and does not expose p
   assert.match(route, /requireAdmin/);
   assert.match(route, /orderBy\("createdAt", "desc"\)/);
   assert.match(route, /limit\(100\)/);
+  assert.match(route, /couponReservations/);
+  assert.match(route, /paymentCreditReservations/);
   assert.match(route, /Cache-Control.*no-store/);
   assert.doesNotMatch(route, /RAZORPAY_KEY_SECRET|FIREBASE_SERVICE_ACCOUNT/);
   assert.doesNotMatch(route, /export async function POST|refunds\.create|transaction\.update/);
   assert.match(page, /read-only view/i);
+  assert.match(page, /Outstanding checkout reservations/);
+  assert.match(page, /not released automatically/);
   assert.match(consolePage, /href="\/admin\/payments"/);
 });
 
