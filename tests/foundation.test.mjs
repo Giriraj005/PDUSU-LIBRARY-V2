@@ -55,3 +55,26 @@ test("worker boundary documents host allowlisting and header authentication", as
   assert.match(worker, /header-only service authentication/i);
   assert.match(worker, /CAPTCHA handling manual/i);
 });
+
+test("result-alert registration is authenticated, rate-limited and bound to an account", async () => {
+  const route = await source("apps/web/src/app/api/result-alerts/register/route.ts");
+  assert.match(route, /verifyRequestIdToken/);
+  assert.match(route, /apiAttemptLimits/);
+  assert.match(route, /ownerUid: token\.uid/);
+  assert.match(route, /consentWhatsAppResult/);
+  assert.doesNotMatch(route, /body\.formUrl/);
+});
+
+test("result-alert status cannot be looked up by public roll number", async () => {
+  const route = await source("apps/web/src/app/api/result-alerts/status/route.ts");
+  assert.match(route, /ownerUid !== token\.uid/);
+  assert.doesNotMatch(route, /searchParams\.get\("rollNo"\)/);
+  assert.match(route, /Cache-Control.*no-store/);
+});
+
+test("result options accept only approved university hosts", async () => {
+  const options = await source("apps/web/src/modules/result-alerts/options.ts");
+  assert.match(options, /result26\.shekhauniexam\.in/);
+  assert.match(options, /shekhauniexam\.in/);
+  assert.match(options, /parsed\.protocol !== "https:"/);
+});
