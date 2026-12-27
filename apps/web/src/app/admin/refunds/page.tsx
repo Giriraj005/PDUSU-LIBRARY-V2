@@ -7,8 +7,9 @@ import { firebaseAuth } from "@/lib/firebase/client";
 type RefundRequest = {
   orderId: string; userId: string; userEmail: string; title: string; amount: number;
   currency: string; paymentId: string; reason: string; status: string; adminNote: string;
+  razorpayRefundId: string; manualRefundAmount: number; manualRefundRecordedAt: string | null;
   createdAt: string | null;
-  events: Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; createdAt: string | null }>;
+  events: Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; razorpayRefundId?: string; manualRefundAmount?: number; createdAt: string | null }>;
 };
 const money = (amount: number, currency: string) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: currency || "INR", maximumFractionDigits: 2
@@ -23,6 +24,8 @@ export default function AdminRefundsPage() {
   const [items, setItems] = useState<RefundRequest[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [choices, setChoices] = useState<Record<string, string>>({});
+  const [refundIds, setRefundIds] = useState<Record<string, string>>({});
+  const [refundAmounts, setRefundAmounts] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   const [loading, setLoading] = useState(true);
@@ -50,7 +53,13 @@ export default function AdminRefundsPage() {
       const token = await user.getIdToken();
       const response = await fetch("/api/admin/refund-requests", {
         method: "PATCH", headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ orderId, status: choices[orderId], adminNote: notes[orderId] || "" })
+        body: JSON.stringify({
+          orderId, status: choices[orderId], adminNote: notes[orderId] || "",
+          ...(choices[orderId] === "manual_refund_recorded" ? {
+            razorpayRefundId: refundIds[orderId] || "",
+            manualRefundAmount: Number(refundAmounts[orderId] || 0)
+          } : {})
+        })
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Request could not be updated.");
@@ -83,6 +92,7 @@ export default function AdminRefundsPage() {
             <p><small>Order: {item.orderId} · Payment: {item.paymentId}</small></p>
             <p><strong>Student reason:</strong> {item.reason}</p>
             {item.adminNote && <p><strong>Latest admin note:</strong> {item.adminNote}</p>}
+            {item.razorpayRefundId && <p><strong>Recorded refund:</strong> {item.razorpayRefundId} · {money(item.manualRefundAmount, item.currency)}{item.manualRefundRecordedAt ? " · " + new Date(item.manualRefundRecordedAt).toLocaleString() : ""}</p>}
             {item.events?.length > 0 && (
               <div>
                 <strong>Review history</strong>
@@ -90,6 +100,7 @@ export default function AdminRefundsPage() {
                   {item.events.map((event, index) => (
                     <li key={item.orderId + "-event-" + index}>
                       {event.previousStatus.replace(/_/g, " ")} → {event.status.replace(/_/g, " ")} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "time unavailable"} · {event.adminNote}
+                      {event.razorpayRefundId ? " · " + event.razorpayRefundId + " · " + money(Number(event.manualRefundAmount || 0), item.currency) : ""}
                     </li>
                   ))}
                 </ul>
@@ -102,9 +113,17 @@ export default function AdminRefundsPage() {
                   <option value="">Choose status</option>
                   {nextStatuses[item.status].map((status) => <option key={status} value={status}>{status.replace(/_/g, " ")}</option>)}
                 </select>
+                {choices[item.orderId] === "manual_refund_recorded" && (
+                  <>
+                    <label htmlFor={"refund-id-" + item.orderId}>Razorpay refund ID (required)</label>
+                    <input id={"refund-id-" + item.orderId} value={refundIds[item.orderId] || ""} maxLength={80} placeholder="rfnd_…" onChange={(event) => setRefundIds((prior) => ({ ...prior, [item.orderId]: event.target.value.trim() }))} />
+                    <label htmlFor={"refund-amount-" + item.orderId}>Actual amount refunded ({item.currency})</label>
+                    <input id={"refund-amount-" + item.orderId} type="number" min="0.01" max={item.amount} step="0.01" value={refundAmounts[item.orderId] ?? String(item.amount)} onChange={(event) => setRefundAmounts((prior) => ({ ...prior, [item.orderId]: event.target.value }))} />
+                  </>
+                )}
                 <label htmlFor={"note-" + item.orderId}>Admin note (required)</label>
                 <textarea id={"note-" + item.orderId} rows={3} maxLength={1000} value={notes[item.orderId] || ""} onChange={(event) => setNotes((prior) => ({ ...prior, [item.orderId]: event.target.value }))} />
-                <button className="button button-primary" disabled={busy === item.orderId || !choices[item.orderId]} onClick={() => void update(item.orderId)}>
+                <button className="button button-primary" disabled={busy === item.orderId || !choices[item.orderId] || (choices[item.orderId] === "manual_refund_recorded" && (!refundIds[item.orderId] || !(Number(refundAmounts[item.orderId] ?? item.amount) > 0) || Number(refundAmounts[item.orderId] ?? item.amount) > item.amount))} onClick={() => void update(item.orderId)}>
                   {busy === item.orderId ? "Saving…" : "Save review update"}
                 </button>
               </div>
