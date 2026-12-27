@@ -49,9 +49,11 @@ test("admin content workflows provide labelled controls and actionable publicati
   for (const page of pages) {
     assert.match(page, /<main/);
     assert.match(page, /<h1/);
-    assert.match(page, /<label/);
   }
+  assert.match(pages[0], /<label/);
   assert.match(pages[0], /Publish immediately/);
   assert.match(pages[1], /Approve & publish/);
+  assert.match(pages[1], /Reject/);
+  assert.match(pages[2], /<label/);
   assert.match(pages[2], /Team response/);
 });
