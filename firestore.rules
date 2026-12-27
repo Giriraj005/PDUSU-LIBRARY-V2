@@ -110,6 +110,10 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    match /referralCodes/{code} {
+      allow read, write: if isAdmin();
+    }
+
     match /combos/{comboId} {
       allow read: if isAdmin() || (resource.data.active != false && resource.data.archived != true);
       allow create, update, delete: if isAdmin();
