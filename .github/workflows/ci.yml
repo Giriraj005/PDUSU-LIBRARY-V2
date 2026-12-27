@@ -1,4 +1,4 @@
-name: CI # verify package material and admin catalogue typecheck fix
+name: CI # verify Firestore material typing fix
 on:
   push:
     branches: [main, develop, "v2/**"]
