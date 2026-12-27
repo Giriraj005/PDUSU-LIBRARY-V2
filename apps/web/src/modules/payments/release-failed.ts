@@ -33,7 +33,7 @@ export async function releaseFailedPaymentReservations(input: {
       throw new PaymentFailureReleaseError("Failed payment does not match the stored order.", 409);
     }
     if (order.status === "paid") return { released: false, reason: "order_already_paid" };
-    if (!["created", "authorized"].includes(String(order.status || ""))) {
+    if (!["created", "authorized", "failed"].includes(String(order.status || ""))) {
       return { released: false, reason: "order_not_releasable" };
     }
 
