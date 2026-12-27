@@ -86,6 +86,7 @@ export async function POST(request: Request) {
 
     let trackingId = registrationRef.id;
     let updated = false;
+    let responseStatus = "waiting";
     await db.runTransaction(async (transaction) => {
       const [rateSnapshot, duplicateSnapshot, queueSnapshot] = await Promise.all([
         transaction.get(rateRef),
@@ -143,6 +144,9 @@ export async function POST(request: Request) {
 
       const queueData = queueSnapshot.exists ? queueSnapshot.data() || {} : {};
       const alreadyFound = queueData.status === "result_found" || prior.resultFound === true;
+      const activeQueueStatuses = new Set(["checking", "needs_captcha", "pending", "failed_retrying"]);
+      const preservedStatus = alreadyFound ? "result_found" :
+        activeQueueStatuses.has(String(queueData.status || "")) ? String(queueData.status) : "pending";
       const queuePayload: Record<string, unknown> = {
         registrationId: targetRef.id,
         rollNo,
@@ -153,11 +157,12 @@ export async function POST(request: Request) {
         formUrl,
         formKey,
         dateOfBirth,
-        status: alreadyFound ? "result_found" : "pending",
-        attempts: alreadyFound ? Number(queueData.attempts || 0) : 0,
+        status: preservedStatus,
+        attempts: Number(queueData.attempts || 0),
         resultFound: alreadyFound,
         updatedAt: now
       };
+      responseStatus = alreadyFound ? "result_found" : String(prior.status || preservedStatus);
       if (!queueSnapshot.exists) queuePayload.createdAt = now;
       transaction.set(queueRef, queuePayload, { merge: true });
       transaction.set(rateRef, {
@@ -171,7 +176,7 @@ export async function POST(request: Request) {
       success: true,
       trackingId,
       updated,
-      status: "waiting",
+      status: responseStatus,
       message: updated ? "Your existing registration has been updated." : "Your result alert registration is complete."
     });
   } catch (error) {
