@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { verifyRequestIdToken } from "@/lib/auth/verify-id-token";
+import { AuthenticationError, verifyRequestIdToken } from "@/lib/auth/verify-id-token";
 import { adminDb } from "@/lib/firebase/admin";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
 
