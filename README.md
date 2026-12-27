@@ -2,8 +2,8 @@
 
 Unified rebuild of the former PDUSU-LIBRARY and Apni-Library-Result applications.
 
-## Current stage
-Architecture and foundation scaffold. Not production-ready. The supplied legacy ZIP backups are read-only source references.
+## Current status
+The unified V2 application is implemented on the develop branch through the core library, student authentication, protected content, server-priced checkout, payment fulfillment, result-alert workflows, admin catalogue operations, payment ledger, manual refund review, and Firestore security-rule tests. The implementation is still in release hardening; main and production services have not been changed.
 
 ## Prerequisites
 - Node.js 24.12+
