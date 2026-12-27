@@ -11,6 +11,7 @@ The rules in the repository are a least-privilege client boundary, not a replace
 - Admin is recognized only by a server-issued admin/role claim or the verified admin@pdsu.ac.in compatibility account.
 - Users can read their own profile and update only profile fields. UID, email, admin role, access grants and referral balances remain protected.
 - Purchases and payment orders are owner/admin readable; client-side writes are denied.
+- Refund requests are owner/admin readable but client writes are denied; refund audit events and failed-payment attempt records are administrator-only.
 - Book and package metadata reads are constrained; private asset documents are admin-only.
 - Result registration documents, queue jobs and operational logs are admin-only because they contain student identifiers and status data. Student status access goes through authenticated server APIs.
 - Notifications are owner-readable; owners may only mark them read.
