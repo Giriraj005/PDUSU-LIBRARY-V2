@@ -8,4 +8,6 @@ The V2 server:
 - never forwards a URL supplied by a student;
 - supports the existing `/fetch-result`, `/captcha/start`, `/captcha/submit`, and `/captcha/close` endpoints.
 
-CAPTCHA handling is manual admin handling in V2; an authorized administrator submits the challenge through the protected admin screen.\n\nThe worker source in the supplied backup still needs to be ported into this directory and hardened before V2 can claim a self-contained monorepo deployment. Do not create or deploy a replacement worker. Do not change the existing worker's production configuration without explicit approval.
+CAPTCHA handling is manual admin handling in V2; an authorized administrator submits the challenge through the protected admin screen.
+
+The worker source in the supplied backup still needs to be ported into this directory and hardened before V2 can claim a self-contained monorepo deployment. Do not create or deploy a replacement worker. Do not change the existing worker's production configuration without explicit approval.
