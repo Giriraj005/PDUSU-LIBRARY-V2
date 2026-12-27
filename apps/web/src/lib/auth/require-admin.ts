@@ -16,6 +16,12 @@ function configuredAdminEmails(): Set<string> {
   return new Set(configured.map((value) => value.trim().toLowerCase()).filter(Boolean));
 }
 
+export function hasAdminAccess(token: DecodedIdToken): boolean {
+  const hasAdminClaim = token.admin === true || token.role === "admin" || token.role === "superadmin";
+  const isConfiguredAdmin = token.email_verified === true && Boolean(token.email) && configuredAdminEmails().has(String(token.email).toLowerCase());
+  return hasAdminClaim || isConfiguredAdmin;
+}
+
 export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   let token: DecodedIdToken;
   try {
@@ -28,8 +34,6 @@ export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   // Server-issued claims are preferred. The legacy ADMIN_EMAIL setting remains
   // supported as a server-controlled compatibility allowlist; profile fields
   // and client-provided role values are never authorization sources.
-  const hasAdminClaim = token.admin === true || token.role === "admin" || token.role === "superadmin";
-  const isConfiguredAdmin = token.email_verified === true && Boolean(token.email) && configuredAdminEmails().has(String(token.email).toLowerCase());
-  if (!hasAdminClaim && !isConfiguredAdmin) throw new AuthorizationError();
+  if (!hasAdminAccess(token)) throw new AuthorizationError();
   return token;
 }
