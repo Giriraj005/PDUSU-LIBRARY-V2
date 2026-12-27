@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
 import { sendStudentResultWhatsApp } from "@/modules/notifications/whatsapp";
+import { guessResultFormKey } from "@/modules/result-alerts/worker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,7 +75,7 @@ export async function POST(request: Request) {
       if (!claim) continue;
 
       const item = claim.item;
-      const formKey = String(item.formKey || "");
+      const formKey = String(item.formKey || guessResultFormKey(String(item.yearPart || "")));
       const formUrl = FORM_URLS[formKey];
       if (!formUrl || !item.rollNo || !item.yearPart || !item.registrationId) {
         await candidate.ref.set({
