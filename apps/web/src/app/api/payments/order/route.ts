@@ -256,8 +256,8 @@ export async function POST(request: Request) {
 
     let finalAmount = item.realPrice - couponDiscount;
     if (referralCodeInput) {
-      const referrerQuery = await db.collection("users").where("referralCode", "==", referralCodeInput).limit(1).get();
-      if (referrerQuery.empty) throw new OrderInputError("Referral code is invalid.", 409);
+      const referrerQuery = await db.collection("users").where("referralCode", "==", referralCodeInput).limit(2).get();
+      if (referrerQuery.docs.length !== 1) throw new OrderInputError("Referral code is invalid or ambiguous.", 409);
       if (referrerQuery.docs[0].id === token.uid) throw new OrderInputError("You cannot use your own referral code.", 400);
       referrerUid = referrerQuery.docs[0].id;
       acceptedReferralCode = referralCodeInput;
