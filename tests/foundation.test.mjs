@@ -184,6 +184,8 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   const route = await source("apps/web/src/app/api/payments/order/route.ts");
   assert.match(route, /couponDiscount/);
   assert.match(route, /couponCodeInput/);
+  assert.doesNotMatch(route, /body\.couponId/);
+  assert.match(route, /Coupon IDs are server-resolved only/);
   assert.match(route, /coupon.active !== true/);
   assert.match(route, /couponId && referralCodeInput/);
   assert.match(route, /You cannot use your own referral code/);
