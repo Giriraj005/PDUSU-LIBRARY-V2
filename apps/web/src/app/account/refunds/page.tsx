@@ -63,7 +63,7 @@ export default function AccountRefundsPage() {
 
   return (
     <main className="page-shell student-page">
-      <a className="back-link" href="/account">← My account</a>
+      <a className="back-link" href="/dashboard">← Student dashboard</a>
       <section className="student-welcome">
         <span className="eyebrow">ACCOUNT / PAYMENTS</span>
         <h1>Refund requests</h1>
