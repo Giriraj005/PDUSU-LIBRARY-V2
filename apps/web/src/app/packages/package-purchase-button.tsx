@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-type Props = { packageId: string; packageType?: string; title: string };
+type Props = { packageId: string; packageType?: string; title: string; onSuccess?: () => void | Promise<void> };
 
 async function loadCheckout(): Promise<void> {
   if (window.Razorpay) return;
@@ -30,7 +30,7 @@ async function loadCheckout(): Promise<void> {
   });
 }
 
-export default function PackagePurchaseButton({ packageId, packageType, title }: Props) {
+export default function PackagePurchaseButton({ packageId, packageType, title, onSuccess }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -77,6 +77,7 @@ export default function PackagePurchaseButton({ packageId, packageType, title }:
             const result = await response.json() as { success?: boolean; error?: string };
             if (!response.ok || !result.success) throw new Error(result.error || "Payment verification failed.");
             setMessage("Payment verified. Your package access is now active.");
+            await onSuccess?.();
           } catch (reason) {
             setError(reason instanceof Error ? reason.message : "Payment verification failed. Keep your payment ID for support.");
           } finally {
