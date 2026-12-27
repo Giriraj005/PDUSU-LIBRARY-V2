@@ -29,6 +29,18 @@ function adminEmailAllowed(email: string): boolean {
   return values.map((value) => value.trim().toLowerCase()).includes(email.toLowerCase());
 }
 
+function purchaseCoversBookMedium(purchaseMedium: unknown, book: DocumentData): boolean {
+  const purchased = String(purchaseMedium || "Both").trim().toLowerCase();
+  if (purchased === "both" || purchased === "hindi+english") return true;
+  const bookMediums = [
+    ...(Array.isArray(book.mediums) ? book.mediums.map(String) : []),
+    String(book.medium || "")
+  ].map((value) => value.trim().toLowerCase()).filter(Boolean);
+  return !bookMediums.length || bookMediums.some((value) =>
+    value === "both" || value === "hindi+english" || value === purchased
+  );
+}
+
 async function hasAccess(uid: string, email: string, claims: Record<string, unknown>, bookId: string, book: DocumentData, asset: DocumentData): Promise<boolean> {
   const isAdmin = claims.admin === true || claims.role === "admin" || claims.role === "superadmin" ||
     (claims.email_verified === true && adminEmailAllowed(email));
@@ -66,7 +78,8 @@ async function hasAccess(uid: string, email: string, claims: Record<string, unkn
   if (purchases.some((purchase) =>
     purchase.isCombo === true &&
     String(purchase.semester || "") === semester &&
-    streams.includes(String(purchase.stream || ""))
+    streams.includes(String(purchase.stream || "")) &&
+    purchaseCoversBookMedium(purchase.medium, book)
   )) return true;
 
   if (purchases.some((purchase) =>
@@ -74,6 +87,7 @@ async function hasAccess(uid: string, email: string, claims: Record<string, unkn
     String(purchase.semester || "") === semester &&
     streams.includes(String(purchase.stream || "")) &&
     String(purchase.subject || "") === subject &&
+    purchaseCoversBookMedium(purchase.medium, book) &&
     Array.isArray(purchase.unitBookIds) && purchase.unitBookIds.map(String).includes(bookId)
   )) return true;
 
