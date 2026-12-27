@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { fulfillCapturedPayment, PaymentFulfillmentError } from "@/modules/payments/fulfill";
-import { PaymentFailureReleaseError, releaseFailedPaymentReservations } from "@/modules/payments/release-failed";
+import { recordFailedPaymentAttempt, PaymentFailureRecordError } from "@/modules/payments/record-failed-attempt";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
