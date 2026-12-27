@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 function authorized(request: Request, secret: string): boolean {
   const supplied = request.headers.get("authorization") || "";
-  const token = supplied.replace(/^Bearer\\s+/i, "");
+  const token = supplied.replace(/^Bearer\s+/i, "");
   if (!token) return false;
   const expected = createHash("sha256").update(secret).digest();
   const received = createHash("sha256").update(token).digest();
