@@ -26,6 +26,9 @@ export async function GET(request: Request) {
       status: String(doc.data().status || "requested"),
       reason: String(doc.data().reason || ""),
       adminNote: String(doc.data().adminNote || ""),
+      razorpayRefundId: String(doc.data().razorpayRefundId || ""),
+      manualRefundAmount: Number(doc.data().manualRefundAmount || 0),
+      manualRefundRecordedAt: iso(doc.data().manualRefundRecordedAt),
       createdAt: iso(doc.data().createdAt),
       updatedAt: iso(doc.data().updatedAt)
     }]));
