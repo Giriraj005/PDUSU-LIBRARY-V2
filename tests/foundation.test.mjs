@@ -377,8 +377,8 @@ test("result discovery does not send WhatsApp inline; all result notifications u
   assert.match(processRoute, /studentTelegramStatus: telegramStatus/);
   assert.match(retryRoute, /sendStudentResultWhatsApp/);
   assert.match(retryRoute, /sendStudentResultTelegram/);
-  assert.match(retryRoute, /studentTelegramAttempts/);
-  assert.match(retryRoute, /studentWhatsAppAttempts/);
+  assert.match(retryRoute, /attempts: prefix \+ "Attempts"/);
+  assert.match(retryRoute, /lease: prefix \+ "LeaseUntil"/);
   assert.match(retryRoute, /dead_letter/);
 });
 
