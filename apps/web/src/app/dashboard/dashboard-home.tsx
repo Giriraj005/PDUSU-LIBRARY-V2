@@ -4,13 +4,17 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase/client";
 
-type Profile = { uid: string; email: string | null; displayName: string | null; isAdmin: boolean };
+type Profile = {
+  uid: string; email: string | null; displayName: string | null; isAdmin: boolean;
+  referralCode: string | null; referralCredits: number; referralCount: number;
+};
 
 export default function DashboardHome() {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [copyMessage, setCopyMessage] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -47,6 +51,16 @@ export default function DashboardHome() {
     window.location.assign("/");
   }
 
+  async function copyReferralCode() {
+    if (!profile?.referralCode) return;
+    try {
+      await navigator.clipboard.writeText(profile.referralCode);
+      setCopyMessage("Referral code copied.");
+    } catch {
+      setCopyMessage("Your referral code is " + profile.referralCode);
+    }
+  }
+
   if (loading) return <main className="page-shell"><p>Loading your student space…</p></main>;
   if (!user) return <main className="page-shell"><p>Redirecting to sign in…</p></main>;
 
@@ -62,6 +76,14 @@ export default function DashboardHome() {
         <a href="/account/refunds"><span>03 / ACCOUNT</span><h2>Refund requests</h2><p>Submit and track a manual review request for a paid order.</p><b>View refund requests ↗</b></a>
         <a href="/notices"><span>03 / UPDATES</span><h2>University notices</h2><p>Keep up with notices and academic announcements.</p><b>View notices ↗</b></a>
         {profile?.isAdmin && <a href="/admin"><span>04 / MANAGEMENT</span><h2>Admin console</h2><p>Manage content and platform operations.</p><b>Open admin ↗</b></a>}
+      </section>
+      <section className="student-welcome">
+        <span className="eyebrow">REFER & EARN</span>
+        <h2>Your referral code</h2>
+        <p><strong>{profile?.referralCode || "Preparing your code…"}</strong></p>
+        <p>Available credits: ₹{profile?.referralCredits ?? 0} · Successful referrals: {profile?.referralCount ?? 0}</p>
+        <button type="button" className="button button-quiet" onClick={() => void copyReferralCode()} disabled={!profile?.referralCode}>Copy referral code</button>
+        {copyMessage && <p className="form-message" role="status">{copyMessage}</p>}
       </section>
     </main>
   );
