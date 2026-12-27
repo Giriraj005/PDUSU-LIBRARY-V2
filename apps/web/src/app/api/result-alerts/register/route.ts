@@ -174,7 +174,7 @@ export async function POST(request: Request) {
         const output = outputSnapshot.data() || {};
         const deliveryUpdate: Record<string, unknown> = {};
         if (output.studentWhatsAppSent !== true) {
-          if (consentWhatsAppResult && mobile && output.studentWhatsAppStatus === "not_consented") {
+          if (consentWhatsAppResult && mobile && (!output.studentWhatsAppStatus || output.studentWhatsAppStatus === "not_consented")) {
             deliveryUpdate.studentWhatsAppStatus = "pending";
             deliveryUpdate.studentWhatsAppAttempts = 0;
             deliveryUpdate.studentWhatsAppNextAttemptAt = FieldValue.delete();
@@ -185,7 +185,7 @@ export async function POST(request: Request) {
           }
         }
         if (output.studentTelegramSent !== true) {
-          if (consentTelegramGroup && output.studentTelegramStatus === "not_consented") {
+          if (consentTelegramGroup && (!output.studentTelegramStatus || output.studentTelegramStatus === "not_consented")) {
             deliveryUpdate.studentTelegramStatus = "pending";
             deliveryUpdate.studentTelegramAttempts = 0;
             deliveryUpdate.studentTelegramNextAttemptAt = FieldValue.delete();
