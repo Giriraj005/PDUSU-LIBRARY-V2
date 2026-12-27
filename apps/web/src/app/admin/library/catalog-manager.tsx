@@ -171,7 +171,7 @@ export default function CatalogueManager() {
               <label>Protected content type<select value={String(form.contentType)} onChange={(event) => setField("contentType", event.target.value)}><option value="none">No protected content</option><option value="pdf">Google Drive PDF</option><option value="html">HTML notes</option></select></label>
               {form.contentType === "pdf" && <label>Google Drive PDF URL<input value={String(form.driveUrl)} onChange={(event) => setField("driveUrl", event.target.value)} placeholder="https://drive.google.com/file/d/…" required /></label>}
               {form.contentType === "html" && <label>HTML notes<textarea rows={8} value={String(form.content)} onChange={(event) => setField("content", event.target.value)} required /></label>}
-              {form.category === "YT" && form.contentType === "pdf" && <label>Six-digit PDF access code (leave blank to keep the current code)<input inputMode="numeric" value={String(form.ytPassword)} onChange={(event) => setField("ytPassword", event.target.value.replace(/\\D/g, "").slice(0, 6))} maxLength={6} /></label>}
+              {form.category === "YT" && form.contentType === "pdf" && <label>Six-digit PDF access code (leave blank to keep the current code)<input inputMode="numeric" value={String(form.ytPassword)} onChange={(event) => setField("ytPassword", event.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} /></label>}
             </>
           ) : (
             <>
