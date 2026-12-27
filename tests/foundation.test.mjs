@@ -385,7 +385,9 @@ test("result discovery does not send WhatsApp inline; all result notifications u
 test("Telegram group notices require explicit consent and never include student identifiers or marks", async () => {
   const sender = await source("apps/web/src/modules/notifications/telegram.ts");
   const register = await source("apps/web/src/app/api/result-alerts/register/route.ts");
+  const form = await source("apps/web/src/app/results/result-alert-form.tsx");
   assert.match(register, /consentTelegramGroup/);
+  assert.match(form, /No name, roll number, phone number or marks will be shared/);
   assert.match(sender, /TELEGRAM_BOT_TOKEN/);
   assert.match(sender, /TELEGRAM_PUBLIC_CHAT_ID/);
   assert.match(sender, /approved official result portal/);
