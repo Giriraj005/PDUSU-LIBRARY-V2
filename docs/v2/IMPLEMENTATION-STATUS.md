@@ -44,7 +44,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 ## Not yet complete
 
 - Automatic refund issuance/reversal and refund-related access revocation are intentionally not implemented; the owner has not approved eligibility, timelines or access policy. Manual refund completion can only be recorded after an operator processes it outside this app.
-- Abandoned checkout reservation release remains intentionally disabled. Razorpay orders can remain created or attempted until payment capture; no reliable expiry/cancellation signal is currently wired into this integration. Automatically releasing coupon/credit reservations could let a later captured payment bypass a usage cap or spend already-reused credits. Implement only after a provider-confirmed terminal-state policy is available.
+- Failed-payment reservation cleanup is implemented: the signed Razorpay payment.failed webhook re-fetches the payment and order payments, releases coupon/credit reservations transactionally only when the failed state is confirmed and no authorized/captured payment remains, and records an idempotent paymentFailureEffects entry. There is deliberately no timeout-only release for orders with no provider-confirmed terminal payment state.
 - Payment reconciliation requires deployment configuration, a Firestore composite index if requested, and scheduled invocation.
 - Telegram notification delivery/consent flow, result source discovery and notification monitoring/dead-letter review UI.
 - Full university notices, timetable, community and helpdesk modules.
