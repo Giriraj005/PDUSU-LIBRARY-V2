@@ -57,6 +57,7 @@ export default function DashboardHome() {
       {error && <p className="form-message" role="alert">{error}</p>}
       <section className="student-links">
         <a href="/library"><span>01 / LEARNING</span><h2>Digital library</h2><p>Find books, notes, subject material and learning resources.</p><b>Open library ↗</b></a>
+        <a href="/packages"><span>02 / PURCHASE</span><h2>Subject packages</h2><p>Browse published packages and purchase securely through Razorpay.</p><b>Explore packages ↗</b></a>
         <a href="/results"><span>02 / UNIVERSITY</span><h2>Result alerts</h2><p>Manage your university result alert registration.</p><b>View result alerts ↗</b></a>
         <a href="/notices"><span>03 / UPDATES</span><h2>University notices</h2><p>Keep up with notices and academic announcements.</p><b>View notices ↗</b></a>
         {profile?.isAdmin && <a href="/admin"><span>04 / MANAGEMENT</span><h2>Admin console</h2><p>Manage content and platform operations.</p><b>Open admin ↗</b></a>}
