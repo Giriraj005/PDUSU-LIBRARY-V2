@@ -40,7 +40,7 @@ export async function POST(request: Request) {
     }
 
     const attemptId = createHash("sha256").update(token.uid + ":" + bookId).digest("hex");
-    const attemptRef = db.collection("ytPasswordAttempts").doc(attemptId);
+    const attemptRef = db.collection(LEGACY_COLLECTIONS.ytPasswordAttempts).doc(attemptId);
     const nowMs = Date.now();
     const allowed = await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(attemptRef);
@@ -93,7 +93,7 @@ export async function POST(request: Request) {
 
     await attemptRef.set({ count: 0, windowStart: nowMs, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     const grantId = createHash("sha256").update(token.uid + ":" + bookId).digest("hex");
-    await db.collection("ytAccessGrants").doc(grantId).set({
+    await db.collection(LEGACY_COLLECTIONS.ytAccessGrants).doc(grantId).set({
       userId: token.uid,
       bookId,
       createdAt: Timestamp.fromMillis(nowMs),
