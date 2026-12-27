@@ -45,7 +45,7 @@ function errorResponse(error: unknown) {
   const status = error instanceof AuthorizationError ? 403 :
     error instanceof AuthenticationError ? 401 :
     message === "Coupon not found." ? 404 :
-    message.includes("already exists") || message.includes("Usage cap") ? 409 : 500;
+    message.includes("already exists") || message.includes("Usage cap") || message.includes("policy cannot change") ? 409 : 500;
   return NextResponse.json({
     error: status === 401 ? "Sign in is required." : status === 403 ? "Administrator access is required." : message
   }, { status, headers: { "Cache-Control": "no-store" } });
