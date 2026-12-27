@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { adminDb } from "@/lib/firebase/admin";
 import { verifyRequestIdToken } from "@/lib/auth/verify-id-token";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
@@ -88,22 +90,47 @@ function allowedHosts(): Set<string> {
   return new Set(["drive.google.com", "drive.usercontent.google.com", "docs.google.com", ...configured]);
 }
 
-function assertAllowedUrl(raw: string): URL {
+function isPrivateAddress(address: string): boolean {
+  const value = address.toLowerCase().split("%")[0];
+  const family = isIP(value);
+  if (family === 4) {
+    const p = value.split(".").map(Number);
+    return p[0] === 0 || p[0] === 10 || p[0] === 127 ||
+      (p[0] === 169 && p[1] === 254) ||
+      (p[0] === 172 && p[1] >= 16 && p[1] <= 31) ||
+      (p[0] === 192 && (p[1] === 0 || p[1] === 168)) ||
+      (p[0] === 100 && p[1] >= 64 && p[1] <= 127) ||
+      (p[0] === 198 && (p[1] === 18 || p[1] === 19 || p[1] === 51)) ||
+      (p[0] === 203 && p[1] === 0 && p[2] === 113) || p[0] >= 224;
+  }
+  if (family === 6) {
+    if (value.startsWith("::ffff:")) return isPrivateAddress(value.slice(7));
+    return value === "::" || value === "::1" || value.startsWith("fc") ||
+      value.startsWith("fd") || value.startsWith("fe8") || value.startsWith("fe9") ||
+      value.startsWith("fea") || value.startsWith("feb") || value.startsWith("ff") ||
+      value.startsWith("2001:db8:");
+  }
+  return true;
+}
+
+async function assertAllowedUrl(raw: string): Promise<URL> {
   const parsed = new URL(raw);
-  const host = parsed.hostname.toLowerCase();
-  const allowed = allowedHosts();
-  const googleusercontent = host.endsWith(".googleusercontent.com");
-  if (parsed.protocol !== "https:" || (!allowed.has(host) && !googleusercontent)) {
+  const host = parsed.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
+  if (parsed.protocol !== "https:" || !allowedHosts().has(host)) {
     throw new ContentError("This content source is not on the approved HTTPS host list.", 400);
   }
   if (parsed.username || parsed.password) throw new ContentError("Credentials in content URLs are not allowed.", 400);
+  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some((entry) => isPrivateAddress(entry.address))) {
+    throw new ContentError("Content source resolves to a private or reserved network.", 400);
+  }
   return parsed;
 }
 
 async function fetchBuffer(rawUrl: string, maxBytes: number): Promise<{ ok: boolean; status: number; contentType: string; buffer: Buffer }> {
   let current = rawUrl;
   for (let redirects = 0; redirects <= 5; redirects += 1) {
-    assertAllowedUrl(current);
+    await assertAllowedUrl(current);
     const response = await fetch(current, {
       method: "GET",
       redirect: "manual",
@@ -153,7 +180,7 @@ function isPdf(buffer: Buffer): boolean {
 }
 
 async function fetchPdf(source: string, maxBytes: number): Promise<Buffer> {
-  const parsed = assertAllowedUrl(source);
+  const parsed = await assertAllowedUrl(source);
   const fileId = extractDriveId(source);
   const candidates = fileId && ["drive.google.com", "docs.google.com"].includes(parsed.hostname.toLowerCase())
     ? [
