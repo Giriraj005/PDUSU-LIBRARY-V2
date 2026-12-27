@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       db.collection("refundRequests").limit(200).get(),
       db.collection("refundRequestEvents").orderBy("createdAt", "desc").limit(500).get()
     ]);
-    const eventsByOrder = new Map<string, Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; createdAt: string | null }>>();
+    const eventsByOrder = new Map<string, Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; razorpayRefundId: string; manualRefundAmount: number; createdAt: string | null }>>();
     for (const eventDoc of eventSnapshot.docs) {
       const event = eventDoc.data();
       const orderId = String(event.orderId || "");
