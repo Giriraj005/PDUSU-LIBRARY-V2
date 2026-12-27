@@ -17,7 +17,7 @@ async function ensureReferralCode(uid: string): Promise<string> {
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const code = newReferralCode();
-    const codeRef = db.collection("referralCodes").doc(code);
+    const codeRef = db.collection(LEGACY_COLLECTIONS.referralCodes).doc(code);
     const result = await db.runTransaction(async (transaction) => {
       const userSnapshot = await transaction.get(userRef);
       const user = userSnapshot.exists ? userSnapshot.data() || {} : {};
