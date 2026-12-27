@@ -310,7 +310,7 @@ test("failed Razorpay payment attempts are recorded without releasing retryable 
   assert.match(recorder, /lastFailedPaymentId/);
   assert.doesNotMatch(recorder, /couponReservations|paymentCreditReservations|transaction\.delete|reservedCount/);
   const ledger = await source("apps/web/src/app/admin/payments/page.tsx");
-  assert.match(ledger, /Retry reservation retained/);
+  assert.match(ledger, /Reservations retained while the order may be retried/);
 });
 
 
