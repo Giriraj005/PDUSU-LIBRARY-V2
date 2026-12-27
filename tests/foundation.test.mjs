@@ -147,7 +147,7 @@ test("book, combo and unit-bundle order prices are resolved from server-owned le
   const route = await source("apps/web/src/app/api/payments/order/route.ts");
   const fulfill = await source("apps/web/src/modules/payments/fulfill.ts");
   assert.match(route, /collection\(LEGACY_COLLECTIONS\.books\)/);
-  assert.match(route, /collection\("combos"\)/);
+  assert.match(route, /LEGACY_COLLECTIONS\.combos/);
   assert.match(route, /itemType === "book"/);
   assert.match(route, /itemType === "combo"/);
   assert.match(route, /itemType === "unitBundle"/);
