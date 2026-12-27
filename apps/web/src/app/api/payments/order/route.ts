@@ -34,6 +34,10 @@ export async function POST(request: Request) {
     if (pkg.active === false || pkg.published === false || pkg.archived === true) {
       return NextResponse.json({ error: "This package is not currently available." }, { status: 409 });
     }
+    const expectedPurchaseType = pkg.packageType === "compulsory" ? "compulsoryPackage" : "subjectPackage";
+    if (purchaseType !== expectedPurchaseType) {
+      return NextResponse.json({ error: "Package type does not match the selected item." }, { status: 400 });
+    }
     const realPrice = Number(pkg.price);
     if (!Number.isSafeInteger(Math.round(realPrice * 100)) || realPrice < 1 || realPrice > 100000) {
       return NextResponse.json({ error: "The package price is invalid." }, { status: 409 });
@@ -57,8 +61,11 @@ export async function POST(request: Request) {
       bookTitle: title,
       packageId,
       packageTitle: title,
-      purchaseType,
+      purchaseType: expectedPurchaseType,
       programType: String(pkg.programType || ""),
+      courseId: String(pkg.courseId || ""),
+      subCourseId: String(pkg.subCourseId || ""),
+      subCourseTitle: String(pkg.subCourseTitle || ""),
       stream: String(pkg.stream || ""),
       semester: String(pkg.semester || ""),
       medium: String(pkg.medium || ""),
