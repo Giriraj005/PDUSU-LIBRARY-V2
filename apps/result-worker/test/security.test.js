@@ -48,6 +48,7 @@ test("worker authentication is header-only and the existing singleton Durable Ob
   assert.match(server, /req\.get\("x-worker-secret"\)/);
   assert.doesNotMatch(server, /req\.query\.secret|req\.body\?\.secret|body\.secret/);
   assert.match(entry, /getByName\("cf-singleton-container"\)/);
+  assert.match(entry, /enableInternet: true/);
   assert.doesNotMatch(entry, /@cloudflare\/containers/);
   assert.equal(pkg.dependencies["playwright"], "1.63.0");
   assert.equal(pkg.dependencies["express"], "4.21.2");
