@@ -40,6 +40,18 @@ export async function fulfillCapturedPayment(input: {
     if (input.expectedUserId && freshOrder.userId !== input.expectedUserId) {
       throw new PaymentFulfillmentError("Payment order owner mismatch.", 403);
     }
+    // Re-check all payment-critical order fields inside the transaction so
+    // the preflight read cannot become stale before purchase fulfillment.
+    if (
+      String(freshOrder.razorpayOrderId || input.orderId) !== input.orderId ||
+      Number(freshOrder.finalAmountPaisa) !== input.amountPaisa ||
+      String(freshOrder.currency || "INR").toUpperCase() !== input.currency.toUpperCase()
+    ) {
+      throw new PaymentFulfillmentError("Payment amount, currency or order reference changed during verification.", 409);
+    }
+    if (!["created", "authorized", "paid"].includes(String(freshOrder.status || ""))) {
+      throw new PaymentFulfillmentError("Payment order is not in a fulfillable state.", 409);
+    }
     if (freshOrder.status === "paid") {
       if (freshOrder.razorpayPaymentId !== input.paymentId) {
         throw new PaymentFulfillmentError("Order was already completed with another payment.", 409);
