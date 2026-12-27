@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AuthenticationError, verifyRequestIdToken } from "@/lib/auth/verify-id-token";
+import { hasAdminAccess } from "@/lib/auth/require-admin";
 import { adminDb } from "@/lib/firebase/admin";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
 
@@ -18,7 +19,7 @@ export async function GET(request: Request) {
       referralCredits: Math.max(0, Number(profile.referralCredits) || 0),
       referralCount: Math.max(0, Number(profile.referralCount) || 0),
       emailVerified: token.email_verified === true,
-      isAdmin: token.admin === true || token.role === "admin" || token.role === "superadmin"
+      isAdmin: hasAdminAccess(token)
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Authentication failed.";
