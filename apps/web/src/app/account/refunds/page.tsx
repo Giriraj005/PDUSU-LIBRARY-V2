@@ -7,7 +7,10 @@ import { firebaseAuth } from "@/lib/firebase/client";
 type RefundOrder = {
   orderId: string; title: string; amount: number; currency: string; paymentId: string;
   paidAt: string | null;
-  refundRequest: null | { status: string; reason: string; adminNote: string; createdAt: string | null; updatedAt: string | null };
+  refundRequest: null | {
+    status: string; reason: string; adminNote: string; createdAt: string | null; updatedAt: string | null;
+    razorpayRefundId: string; manualRefundAmount: number; manualRefundRecordedAt: string | null;
+  };
 };
 
 const statusLabel = (value: string) => value.replace(/_/g, " ");
@@ -84,6 +87,7 @@ export default function AccountRefundsPage() {
                 <p><strong>Request status:</strong> {statusLabel(order.refundRequest.status)}</p>
                 <p><strong>Your reason:</strong> {order.refundRequest.reason}</p>
                 {order.refundRequest.adminNote && <p><strong>Admin update:</strong> {order.refundRequest.adminNote}</p>}
+                {order.refundRequest.razorpayRefundId && <p><strong>Refund recorded:</strong> {order.refundRequest.razorpayRefundId} · {money(order.refundRequest.manualRefundAmount, order.currency)}{order.refundRequest.manualRefundRecordedAt ? " · " + new Date(order.refundRequest.manualRefundRecordedAt).toLocaleString() : ""}</p>}
               </div>
             ) : (
               <div>
