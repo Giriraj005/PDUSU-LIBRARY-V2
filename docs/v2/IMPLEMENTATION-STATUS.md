@@ -25,7 +25,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Existing subject package catalogue and package-material collections, including PDF/HTML/existing-book assets, medium filtering, purchase/manual access checks and the one-time Detailed Notes Unit 1 demo.
 - Server-priced Razorpay package order creation, captured-payment verification, shared idempotent purchase fulfillment for checkout and signed webhooks.
 - Result-alert registration/status integration with existing Firestore collections.
-- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
+- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.\n- Separate cron-protected WhatsApp retry endpoint with consent re-checks, transactional delivery leases, expired-lease recovery, capped attempts, exponential backoff and dead-letter state.\n- WhatsApp template fallback is restricted to Meta's explicit 24-hour customer-service-window error; ambiguous network/time-out failures are not followed by a second send attempt.
 - Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
 - CI workflow runs dependency installation, TypeScript checks, tests and a production build; the latest push and pull-request pipelines passed TypeScript checks, tests and the production build.
 
@@ -34,7 +34,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Direct book, combo and unit-bundle checkout/access flows.
 - Full promotion migration: coupon reservations/caps, referral discount/reward accounting and safe referral-credit reservations.
 - Payment refund/reconciliation and admin payment operations.
-- Result notification retry/outbox, Telegram flows, source discovery and monitoring UI.
+- Telegram notification delivery/consent flow, result source discovery and notification monitoring/dead-letter review UI.
 - Full university notices, timetable, community and helpdesk modules.
 - Complete responsive QA, accessibility pass, live Firestore rules verification and backup/restore drill.
 
@@ -43,5 +43,5 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Existing production Firebase data and rules have not been changed.
 - No new Firebase project or Storage bucket has been created.
 - No new Cloudflare Worker or Vercel production deployment has been created.
-- The existing worker and Vercel environment variables must be reconnected to the V2 deployment when deployment is approved.
+- The existing worker and Vercel environment variables must be reconnected to the V2 deployment when deployment is approved. The notification retry endpoint needs its own scheduled invocation using the same server-only `RESULT_CRON_SECRET`; no production cron has been changed.
 - Do not run migrations, delete legacy collections, rotate existing secrets or change production rules without explicit approval.
