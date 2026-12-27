@@ -314,6 +314,8 @@ test("coupon administration is admin-only and never edits usage accounting", asy
   assert.match(route, /transaction\.create\(ref/);
   assert.match(route, /transaction\.update\(ref/);
   assert.match(route, /usedCount \+ reservedCount/);
+  assert.match(route, /oneUsePerUser !==/);
+  assert.match(route, /policy cannot change while checkout reservations are outstanding/);
   assert.doesNotMatch(route, /usedCount:\s*0.*PATCH|reservedCount:\s*0.*PATCH|export async function DELETE/);
   assert.match(page, /Deactivate/);
   assert.match(page, /reservedCount/);
