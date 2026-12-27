@@ -222,6 +222,9 @@ export async function POST(request: Request) {
       if (!matchingCoupons.empty) couponId = matchingCoupons.docs[0].id;
       else throw new OrderInputError("Coupon code is invalid or expired.", 409);
     }
+    if (couponId && referralCodeInput) {
+      throw new OrderInputError("Coupon and referral codes cannot be combined.", 400);
+    }
     const requestedCredits = packagePurchase ? Math.max(0, Math.floor(Number(body.creditsUsed) || 0)) : 0;
     let couponDiscount = 0;
     let couponCode: string | null = null;
@@ -252,14 +255,15 @@ export async function POST(request: Request) {
     }
 
     let finalAmount = item.realPrice - couponDiscount;
-    if (!couponDiscount && referralCodeInput) {
+    if (referralCodeInput) {
       const referrerQuery = await db.collection("users").where("referralCode", "==", referralCodeInput).limit(1).get();
-      if (!referrerQuery.empty && referrerQuery.docs[0].id !== token.uid) {
-        referrerUid = referrerQuery.docs[0].id;
-        acceptedReferralCode = referralCodeInput;
-        referralDiscount = Math.min(10, Math.max(0, finalAmount - 1));
-        finalAmount -= referralDiscount;
-      }
+      if (referrerQuery.empty) throw new OrderInputError("Referral code is invalid.", 409);
+      if (referrerQuery.docs[0].id === token.uid) throw new OrderInputError("You cannot use your own referral code.", 400);
+      referrerUid = referrerQuery.docs[0].id;
+      acceptedReferralCode = referralCodeInput;
+      referralDiscount = Math.min(10, Math.max(0, finalAmount - 1));
+      if (referralDiscount < 1) throw new OrderInputError("Referral discount is not available for this order.", 409);
+      finalAmount -= referralDiscount;
     }
 
     if (requestedCredits > 0) {
