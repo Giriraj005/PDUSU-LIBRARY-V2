@@ -1,0 +1,48 @@
+name: Payment reconciliation
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: payment-reconciliation
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check deployment configuration
+        env:
+          APP_URL: ${{ vars.PDUSU_APP_URL }}
+          RECONCILIATION_SECRET: ${{ secrets.PAYMENT_RECONCILIATION_SECRET }}
+        run: |
+          if [[ -z "$APP_URL" || -z "$RECONCILIATION_SECRET" ]]; then
+            echo "::warning::Set repository variable PDUSU_APP_URL and secret PAYMENT_RECONCILIATION_SECRET after the V2 deployment is approved. No request was sent."
+            exit 0
+          fi
+          if [[ ! "$APP_URL" =~ ^https:// ]]; then
+            echo "::error::PDUSU_APP_URL must be an HTTPS origin."
+            exit 1
+          fi
+
+      - name: Reconcile captured payments
+        env:
+          APP_URL: ${{ vars.PDUSU_APP_URL }}
+          RECONCILIATION_SECRET: ${{ secrets.PAYMENT_RECONCILIATION_SECRET }}
+        run: |
+          if [[ -z "$APP_URL" || -z "$RECONCILIATION_SECRET" ]]; then
+            echo "Skipped: deployment secrets are not configured."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 2 --retry-delay 5 --retry-all-errors --max-time 90 \
+            -X POST "${APP_URL%/}/api/payments/reconcile" \
+            -H "Authorization: Bearer $RECONCILIATION_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
