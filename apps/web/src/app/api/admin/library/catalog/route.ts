@@ -97,17 +97,32 @@ function packageFields(body: Record<string, unknown>) {
   const title = text(body.title, 160);
   if (title.length < 3) throw new InputError("Package title must contain at least 3 characters.");
   const packageType = body.packageType === "compulsory" ? "compulsory" : "subject";
+  const bannerImageUrl = text(body.bannerImageUrl, 2000);
+  if (bannerImageUrl) {
+    let image: URL;
+    try { image = new URL(bannerImageUrl); } catch { throw new InputError("Enter a valid package banner URL."); }
+    const storageHost = process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).hostname.toLowerCase() : "";
+    if (image.protocol !== "https:" || !storageHost || image.hostname.toLowerCase() !== storageHost) {
+      throw new InputError("Package banners must use the existing Supabase Storage project.");
+    }
+  }
+  const sortOrder = Number(body.sortOrder || 0);
+  if (!Number.isSafeInteger(sortOrder) || sortOrder < 0 || sortOrder > 1000000) throw new InputError("Package sort order is invalid.");
   return {
     title,
     subtitle: text(body.subtitle, 240),
     description: text(body.description, 1200),
     price: price(body.price),
     programType: text(body.programType, 20),
+    courseId: text(body.courseId, 120),
     stream: text(body.stream, 40),
     semester: text(body.semester, 20),
     medium: text(body.medium, 30),
     packageType,
+    subCourseId: text(body.subCourseId, 120),
     subCourseTitle: text(body.subCourseTitle, 120),
+    sortOrder,
+    bannerImageUrl,
     active: body.active !== false,
     published: body.published !== false,
     archived: false,
