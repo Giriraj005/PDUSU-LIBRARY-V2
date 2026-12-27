@@ -40,6 +40,14 @@ function bookFields(body: Record<string, unknown>) {
   const streams = Array.isArray(body.streams) ? body.streams.map((value) => text(value, 40)).filter(Boolean).slice(0, 12) : [];
   const mediums = Array.isArray(body.mediums) ? body.mediums.map((value) => text(value, 30)).filter(Boolean).slice(0, 4) : [];
   const category = text(body.category, 40);
+  const youtubeUrl = text(body.youtubeUrl, 1000);
+  if (youtubeUrl) {
+    let parsed: URL;
+    try { parsed = new URL(youtubeUrl); } catch { throw new InputError("Enter a valid YouTube URL."); }
+    if (parsed.protocol !== "https:" || !["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(parsed.hostname.toLowerCase())) {
+      throw new InputError("Only official YouTube HTTPS links are accepted.");
+    }
+  }
   const contentType = ["html", "pdf", "none"].includes(String(body.contentType)) ? String(body.contentType) : "none";
   const html = contentType === "html" ? text(body.content, 100000) : "";
   const source = contentType === "pdf" ? driveUrl(body.driveUrl) : "";
@@ -56,10 +64,10 @@ function bookFields(body: Record<string, unknown>) {
       medium: text(body.medium, 30),
       mediums,
       price: price(body.price),
-      hasVideo: Boolean(text(body.youtubeUrl, 1000)),
+      hasVideo: Boolean(youtubeUrl),
       unitNumber: text(body.unitNumber, 20),
       description: text(body.description, 1200),
-      youtubeUrl: text(body.youtubeUrl, 1000),
+      youtubeUrl,
       hasSecureAsset: contentType !== "none",
       active: body.active !== false,
       published: body.published !== false,
@@ -68,8 +76,15 @@ function bookFields(body: Record<string, unknown>) {
     },
     asset: {
       contentType,
-      ...(html ? { content: html } : {}),
-      ...(source ? { driveUrl: source } : {}),
+      content: html || FieldValue.delete(),
+      driveUrl: source || FieldValue.delete(),
+      ...(contentType === "none" || category !== "YT" ? {
+        ytPasswordHmac: FieldValue.delete(),
+        ytPasswordHash: FieldValue.delete(),
+        ytCodeHash: FieldValue.delete(),
+        ytPassword: FieldValue.delete(),
+        ytCode: FieldValue.delete()
+      } : {}),
       title,
       updatedAt: FieldValue.serverTimestamp()
     }
@@ -133,7 +148,7 @@ export async function POST(request: Request) {
       batch.create(ref, { ...publicData, createdAt: FieldValue.serverTimestamp() });
       if (asset.contentType !== "none") batch.set(db.collection(LEGACY_COLLECTIONS.bookAssets).doc(ref.id), {
         ...asset, createdAt: FieldValue.serverTimestamp()
-      });
+      }, { merge: true });
       await batch.commit();
       return NextResponse.json({ success: true, id: ref.id });
     }
