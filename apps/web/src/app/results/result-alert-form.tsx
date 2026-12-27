@@ -93,13 +93,13 @@ export default function ResultAlertForm() {
         <div className="form-two-col">
           <label>Student name<input value={studentName} onChange={(event) => setStudentName(event.target.value)} maxLength={100} required /></label>
           <label>University roll number<input value={rollNo} onChange={(event) => setRollNo(event.target.value)} maxLength={24} required /></label>
-          <label>Mobile number<input type="tel" inputMode="numeric" value={mobile} onChange={(event) => setMobile(event.target.value)} maxLength={15} required /></label>
+          <label>Mobile number (optional if WhatsApp is off)<input type="tel" inputMode="numeric" value={mobile} onChange={(event) => setMobile(event.target.value)} maxLength={15} /></label>
           <label>Date of birth<input type="date" value={dateOfBirth} onChange={(event) => setDateOfBirth(event.target.value)} required /></label>
         </div>
         <label>Course / result option<select value={yearPart} onChange={(event) => setYearPart(event.target.value)} required>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
         <label>Result type<select value={resultType} onChange={(event) => setResultType(event.target.value)}><option value="MAIN">Main result</option><option value="REVAL">Revaluation</option><option value="SUPPLEMENTARY">Supplementary</option><option value="SPECIAL">Special</option></select></label>
         <div className="consent-group">
-          <label className="consent-row"><input type="checkbox" checked={consentWhatsAppResult} onChange={(event) => setConsentWhatsAppResult(event.target.checked)} required /><span>I agree to receive my result alert on the mobile number provided through WhatsApp.</span></label>
+          <label className="consent-row"><input type="checkbox" checked={consentWhatsAppResult} onChange={(event) => setConsentWhatsAppResult(event.target.checked)} /><span>I agree to receive my result alert on the mobile number provided through WhatsApp (optional).</span></label>
           <label className="consent-row"><input type="checkbox" checked={consentTelegramGroup} onChange={(event) => setConsentTelegramGroup(event.target.checked)} /><span>I separately agree that a generic course-level result notice may be posted in the university Telegram group (optional). No name, roll number, phone number or marks will be shared.</span></label>
         </div>
         <p className="privacy-note">Your roll number, date of birth and contact details are used only to process this result-alert request. Status is visible only from the same signed-in account.</p>
