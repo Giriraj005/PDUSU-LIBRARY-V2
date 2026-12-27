@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { verifyRequestIdToken } from "@/lib/auth/verify-id-token";
