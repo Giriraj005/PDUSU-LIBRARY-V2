@@ -1,0 +1,130 @@
+import test, { before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds
+} from "@firebase/rules-unit-testing";
+import {
+  collection,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  addDoc
+} from "firebase/firestore";
+
+let env;
+before(async () => {
+  const rules = await readFile(new URL("../firestore.rules", import.meta.url), "utf8");
+  env = await initializeTestEnvironment({
+    projectId: "demo-pdusu-library-v2",
+    firestore: { rules, host: "127.0.0.1", port: 8080 }
+  });
+});
+after(async () => { await env?.cleanup(); });
+
+test("public book reads are limited to published, non-sensitive metadata", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "books", "public"), { title: "Public notes", published: true });
+    await setDoc(doc(db, "books", "private"), { title: "Private notes", published: true, driveUrl: "https://drive.google.com/private" });
+    await setDoc(doc(db, "books", "draft"), { title: "Draft", published: false });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  await assertSucceeds(getDoc(doc(student, "books", "public")));
+  await assertFails(getDoc(doc(student, "books", "private")));
+  await assertFails(getDoc(doc(student, "books", "draft")));
+});
+
+test("users can edit only their own safe profile fields, never role or referral balances", async () => {
+  const student = env.authenticatedContext("student-1", { email: "student@example.com", email_verified: true }).firestore();
+  await assertSucceeds(setDoc(doc(student, "users", "student-1"), {
+    uid: "student-1", email: "student@example.com", name: "Student"
+  }));
+  await assertSucceeds(updateDoc(doc(student, "users", "student-1"), { name: "Updated Student" }));
+  await assertFails(updateDoc(doc(student, "users", "student-1"), { referralCredits: 500 }));
+  await assertFails(updateDoc(doc(student, "users", "student-1"), { role: "admin" }));
+  await assertFails(updateDoc(doc(student, "users", "student-1"), { email: "other@example.com" }));
+  await assertFails(getDoc(doc(student, "users", "student-2")));
+});
+
+test("only an owner or admin can read a purchase and clients cannot write purchases", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "purchases", "purchase-1"), { userId: "student-1", status: "approved" });
+  });
+  const owner = env.authenticatedContext("student-1").firestore();
+  const other = env.authenticatedContext("student-2").firestore();
+  await assertSucceeds(getDoc(doc(owner, "purchases", "purchase-1")));
+  await assertFails(getDoc(doc(other, "purchases", "purchase-1")));
+  await assertFails(updateDoc(doc(owner, "purchases", "purchase-1"), { status: "approved" }));
+});
+
+test("notification owners can mark read but cannot alter content or ownership", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "notifications", "notice-1"), {
+      userId: "student-1", title: "Payment received", message: "Approved", read: false
+    });
+  });
+  const owner = env.authenticatedContext("student-1").firestore();
+  await assertSucceeds(updateDoc(doc(owner, "notifications", "notice-1"), { read: true }));
+  await assertFails(updateDoc(doc(owner, "notifications", "notice-1"), { message: "Changed" }));
+  await assertFails(updateDoc(doc(owner, "notifications", "notice-1"), { userId: "student-2" }));
+});
+
+test("result registration PII is not directly readable by students", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "result_registrations", "reg-1"), {
+      ownerUid: "student-1", rollNo: "12345", dateOfBirth: "01/01/2000"
+    });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  await assertFails(getDoc(doc(student, "result_registrations", "reg-1")));
+  const admin = env.authenticatedContext("admin-1", { admin: true }).firestore();
+  await assertSucceeds(getDoc(doc(admin, "result_registrations", "reg-1")));
+});
+
+test("published notices are public while drafts remain private", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "notices", "published"), { title: "Notice", status: "published" });
+    await setDoc(doc(context.firestore(), "notices", "draft"), { title: "Draft", status: "draft" });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  await assertSucceeds(getDoc(doc(student, "notices", "published")));
+  await assertFails(getDoc(doc(student, "notices", "draft")));
+});
+
+test("CAB location and preference documents enforce the previously defined schema", async () => {
+  const student = env.authenticatedContext("student-1").firestore();
+  await assertSucceeds(setDoc(doc(student, "cabAlertUsers/student-1/locations/home"), {
+    uid: "student-1", label: "Home", latitude: 27.2, longitude: 75.8,
+    source: "manual", accuracyMeters: 5, updatedAt: new Date()
+  }));
+  await assertFails(setDoc(doc(student, "cabAlertUsers/student-1/locations/random"), {
+    uid: "student-1", label: "Other", latitude: 27.2, longitude: 75.8,
+    source: "manual", accuracyMeters: 5, updatedAt: new Date()
+  }));
+  await assertFails(setDoc(doc(student, "cabAlertUsers/student-1/locations/boarding"), {
+    uid: "student-1", label: "Invalid latitude", latitude: 127.2, longitude: 75.8,
+    source: "manual", accuracyMeters: 5, updatedAt: new Date()
+  }));
+  await assertSucceeds(setDoc(doc(student, "cabAlertUsers/student-1/settings/preferences"), {
+    uid: "student-1", pickupSequence: ["home", "boarding"],
+    alertStages: [15, 5, 3, 1], updatedAt: new Date()
+  }));
+  await assertFails(setDoc(doc(student, "cabAlertUsers/student-1/settings/wrong-id"), {
+    uid: "student-1", pickupSequence: ["home", "boarding"],
+    alertStages: [15, 5, 3, 1], updatedAt: new Date()
+  }));
+  await assertFails(setDoc(doc(student, "cabAlertUsers/student-1/settings/preferences"), {
+    uid: "student-1", pickupSequence: ["home", "boarding"],
+    alertStages: [15, 10, 5], updatedAt: new Date()
+  }));
+});
+
+test("unknown collections are denied by default", async () => {
+  const student = env.authenticatedContext("student-1").firestore();
+  await assertFails(getDoc(doc(student, "unreviewedCollection", "document")));
+  await assertFails(addDoc(collection(student, "unreviewedCollection"), { anything: true }));
+});
