@@ -65,6 +65,26 @@ export default function ResultAlertForm() {
     }
   }
 
+
+  async function checkStatus() {
+    if (!user || !registration) return;
+    setStatusBusy(true);
+    setError("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/result-alerts/status?trackingId=" + encodeURIComponent(registration.trackingId), {
+        headers: { authorization: "Bearer " + token }, cache: "no-store"
+      });
+      const data = await response.json() as StatusResult & { error?: string };
+      if (!response.ok) throw new Error(data.error || "Could not load status.");
+      setStatusResult(data);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Unable to check status.");
+    } finally {
+      setStatusBusy(false);
+    }
+  }
+
   if (!user) return <p>Checking your student account…</p>;
 
   return (
