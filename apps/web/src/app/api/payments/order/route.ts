@@ -280,11 +280,11 @@ export async function POST(request: Request) {
       const buyer = buyerSnap.exists ? buyerSnap.data() || {} : {};
       const availableCredits = Math.max(0, Number(buyer.referralCredits) || 0);
       const reservedCredits = Math.max(0, Number(buyer.referralCreditsReserved) || 0);
-      creditsUsed = Math.min(requestedCredits, Math.max(0, availableCredits - reservedCredits), Math.max(0, finalAmount - 1));
+      creditsUsed = Math.min(requestedCredits, Math.max(0, availableCredits - reservedCredits), Math.floor(Math.max(0, finalAmount - 1)));
       finalAmount -= creditsUsed;
     }
-    finalAmount = Math.max(1, Math.round(finalAmount));
-    const amountPaisa = finalAmount * 100;
+    finalAmount = Math.max(1, Math.round(finalAmount * 100) / 100);
+    const amountPaisa = Math.round(finalAmount * 100);
 
     const { client, keyId } = getRazorpay();
     const order = await client.orders.create({
