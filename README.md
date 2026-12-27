@@ -6,7 +6,7 @@ Unified rebuild of the former PDUSU-LIBRARY and Apni-Library-Result applications
 Architecture and foundation scaffold. Not production-ready. The supplied legacy ZIP backups are read-only source references.
 
 ## Prerequisites
-- Node.js 22+
+- Node.js 24.12+
 - npm 10+
 - Access to the existing Firebase project `giriraj-pareek` for later environment setup
 
@@ -17,6 +17,13 @@ Architecture and foundation scaffold. Not production-ready. The supplied legacy 
 4. Run `npm run dev`.
 
 Never paste secrets into chat or commit them.
+
+## Result-alert operations (when deployment is approved)
+- The existing queue processor is `POST /api/result-alerts/process`.
+- Failed WhatsApp result notifications are retried by `POST /api/result-alerts/notifications/process`.
+- Both endpoints require the `x-cron-secret` header (or `Authorization: Bearer ...`) matching the server-only `RESULT_CRON_SECRET`.
+- Configure a separate scheduled invocation for the notification retry endpoint; do not expose either endpoint publicly or place the secret in a URL.
+- The retry worker checks recorded WhatsApp consent, uses bounded retries and dead-letter status, and reclaims expired delivery leases.
 
 ## Workspace
 - `apps/web`: unified Next.js student/admin app and server APIs.
