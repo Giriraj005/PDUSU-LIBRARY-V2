@@ -1,4 +1,4 @@
-name: CI # validate package materials and existing backend integration
+name: CI # validate complete package and payment flows
 on:
   push:
     branches: [main, develop, "v2/**"]
