@@ -167,8 +167,8 @@ async function fetchPdf(source: string, maxBytes: number): Promise<Buffer> {
     const result = await fetchBuffer(candidate, maxBytes);
     if (!result.ok) continue;
     if (isPdf(result.buffer)) return result.buffer;
-    lastBuffer = result.buffer;
     const preview = result.buffer.subarray(0, 12000).toString("utf8");
+    lastPreview = preview.slice(0, 500);
     const confirm = preview.match(/confirm=([0-9A-Za-z_]+)/)?.[1] ||
       preview.match(/name=["']confirm["']\s+value=["']([^"']+)["']/i)?.[1];
     if (fileId && confirm) {
@@ -215,7 +215,9 @@ export async function GET(request: Request) {
     if (!sourceUrl || !/^https:\/\//i.test(sourceUrl)) throw new ContentError("PDF source is not available.", 404);
     const maxBytes = Math.min(Math.max(Number(process.env.SECURE_PDF_MAX_BYTES || 35 * 1024 * 1024), 1024 * 1024), 50 * 1024 * 1024);
     const pdf = await fetchPdf(sourceUrl, maxBytes);
-    const responseBody = new Uint8Array(pdf.byteLength);\n    responseBody.set(pdf);\n    return new Response(responseBody, {
+    const responseBody = new Uint8Array(pdf.byteLength);
+    responseBody.set(pdf);
+    return new Response(responseBody, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
