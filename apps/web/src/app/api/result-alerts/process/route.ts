@@ -24,6 +24,28 @@ function secretMatches(received: string, expected: string): boolean {
   return left.length === right.length && left.length > 0 && timingSafeEqual(left, right);
 }
 
+async function claimStudentWhatsAppDelivery(
+  db: FirebaseFirestore.Firestore,
+  outputRef: FirebaseFirestore.DocumentReference
+): Promise<boolean> {
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(outputRef);
+    const output = snapshot.exists ? snapshot.data() || {} : {};
+    if (output.studentWhatsAppSent === true || output.studentWhatsAppStatus === "sent") return false;
+
+    const lease = output.studentWhatsAppLeaseUntil;
+    const leaseMs = lease?.toDate ? lease.toDate().getTime() : new Date(lease || 0).getTime();
+    if (output.studentWhatsAppStatus === "sending" && leaseMs > Date.now()) return false;
+
+    transaction.set(outputRef, {
+      studentWhatsAppStatus: "sending",
+      studentWhatsAppLeaseUntil: new Date(Date.now() + 5 * 60 * 1000),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
+    return true;
+  });
+}
+
 function workerEndpoint(): string {
   const raw = process.env.RESULT_WORKER_URL || process.env.WORKER_URL || "";
   const parsed = new URL(raw);
@@ -151,21 +173,40 @@ export async function POST(request: Request) {
           const previousData = previousOutput.exists ? previousOutput.data() || {} : {};
           let whatsappSent = previousData.studentWhatsAppSent === true;
           let whatsappMethod = String(previousData.studentWhatsAppMethod || "");
-          let whatsappError = "";
+          let whatsappError = String(previousData.studentWhatsAppLastError || "");
+          let whatsappStatus = whatsappSent ? "sent" : String(previousData.studentWhatsAppStatus || "pending");
           if (!whatsappSent && registration.consentWhatsAppResult === true && registration.mobile) {
-            try {
-              const delivery = await sendStudentResultWhatsApp({
-                to: String(registration.mobile),
-                rollNo: String(item.rollNo),
-                yearPart: String(item.yearPart),
-                summary: String(workerResult.marksSummary || workerResult.textPreview || "").slice(0, 1200),
-                officialUrl: formUrl
-              });
-              whatsappSent = delivery.success;
-              whatsappMethod = delivery.method;
-            } catch (deliveryError) {
-              whatsappError = deliveryError instanceof Error ? deliveryError.message.slice(0, 500) : "WhatsApp delivery failed.";
+            const claimed = await claimStudentWhatsAppDelivery(db, outputRef);
+            if (claimed) {
+              try {
+                const delivery = await sendStudentResultWhatsApp({
+                  to: String(registration.mobile),
+                  rollNo: String(item.rollNo),
+                  yearPart: String(item.yearPart),
+                  summary: String(workerResult.marksSummary || workerResult.textPreview || "").slice(0, 1200),
+                  officialUrl: formUrl
+                });
+                whatsappSent = delivery.success;
+                whatsappMethod = delivery.method;
+                whatsappStatus = delivery.success ? "sent" : "failed";
+                whatsappError = "";
+              } catch (deliveryError) {
+                whatsappStatus = "failed";
+                whatsappError = deliveryError instanceof Error ? deliveryError.message.slice(0, 500) : "WhatsApp delivery failed.";
+              }
+              await outputRef.set({
+                studentWhatsAppSent: whatsappSent,
+                studentWhatsAppStatus: whatsappStatus,
+                studentWhatsAppMethod: whatsappMethod,
+                studentWhatsAppLastError: whatsappError,
+                studentWhatsAppLeaseUntil: FieldValue.delete(),
+                updatedAt: FieldValue.serverTimestamp()
+              }, { merge: true });
+            } else {
+              whatsappStatus = String(previousData.studentWhatsAppStatus || "sending");
             }
+          } else if (!registration.consentWhatsAppResult || !registration.mobile) {
+            whatsappStatus = "not_consented";
           }
 
           await outputRef.set({
@@ -177,8 +218,10 @@ export async function POST(request: Request) {
             officialUrl: formUrl,
             workerResultStatus: String(workerResult.resultStatus || ""),
             studentWhatsAppSent: whatsappSent,
+            studentWhatsAppStatus: whatsappStatus,
             studentWhatsAppMethod: whatsappMethod,
             studentWhatsAppLastError: whatsappError,
+            studentWhatsAppLeaseUntil: FieldValue.delete(),
             fetchedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
