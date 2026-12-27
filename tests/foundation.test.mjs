@@ -222,3 +222,23 @@ test("admin payment ledger is read-only, server-authorized and does not expose p
   assert.match(page, /read-only view/i);
   assert.match(consolePage, /href="\/admin\/payments"/);
 });
+
+
+test("refund requests are account-bound, paid-order-only and manual-review-only", async () => {
+  const student = await source("apps/web/src/app/api/payments/refund-requests/route.ts");
+  const admin = await source("apps/web/src/app/api/admin/refund-requests/route.ts");
+  const studentPage = await source("apps/web/src/app/account/refunds/page.tsx");
+  const adminPage = await source("apps/web/src/app/admin/refunds/page.tsx");
+  const dashboard = await source("apps/web/src/app/dashboard/dashboard-home.tsx");
+  assert.match(student, /verifyRequestIdToken/);
+  assert.match(student, /order.userId !== token.uid/);
+  assert.match(student, /order.status !== "paid"/);
+  assert.match(student, /transaction.create\(requestRef/);
+  assert.match(admin, /requireAdmin/);
+  assert.match(admin, /approved_for_manual_processing/);
+  assert.match(admin, /manual_refund_recorded/);
+  assert.doesNotMatch(admin, /razorpay\.refunds|refunds\.create|purchases.*update/);
+  assert.match(studentPage, /does not guarantee approval/);
+  assert.match(adminPage, /No Razorpay refund is initiated/);
+  assert.match(dashboard, /href="\/account\/refunds"/);
+});
