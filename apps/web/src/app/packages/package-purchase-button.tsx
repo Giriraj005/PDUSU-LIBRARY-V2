@@ -59,6 +59,8 @@ export default function PackagePurchaseButton({ packageId, packageType, title, o
     setBusy(true); setMessage(""); setError(""); setSummary(null);
     try {
       const token = await user.getIdToken();
+      await loadCheckout();
+      if (!window.Razorpay) throw new Error("Payment checkout is unavailable.");
       const purchaseType = packageType === "compulsory" ? "compulsoryPackage" : "subjectPackage";
       const orderResponse = await fetch("/api/payments/order", {
         method: "POST",
@@ -79,8 +81,6 @@ export default function PackagePurchaseButton({ packageId, packageType, title, o
       if (!orderResponse.ok || !order.orderId || !order.keyId) throw new Error(order.error || "Could not create payment order.");
       setSummary(order.summary || null);
 
-      await loadCheckout();
-      if (!window.Razorpay) throw new Error("Payment checkout is unavailable.");
       const checkout = new window.Razorpay({
         key: order.keyId,
         amount: order.amount,
