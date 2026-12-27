@@ -97,6 +97,13 @@ test("WhatsApp only uses template fallback for the explicit 24-hour-window rejec
   assert.match(sender, /ambiguous/);
 });
 
+test("worker failures are never reported as a confirmed missing result", async () => {
+  const route = await source("apps/web/src/app/api/result-alerts/process/route.ts");
+  assert.match(route, /transport\/worker error is not evidence/i);
+  assert.match(route, /claim\.attempts >= 5 \? "failed" : "failed_retrying"/);
+  assert.doesNotMatch(route, /claim\.attempts >= 5 \? "not_found"/);
+});
+
 test("result-alert status cannot be looked up by public roll number", async () => {
   const route = await source("apps/web/src/app/api/result-alerts/status/route.ts");
   assert.match(route, /ownerUid !== token\.uid/);
