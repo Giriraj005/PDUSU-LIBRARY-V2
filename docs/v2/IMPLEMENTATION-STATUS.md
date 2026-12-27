@@ -16,7 +16,8 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 ## Implemented in the V2 repository
 
-- Firebase client and Admin SDK adapters target the existing project.
+- Firebase client and Admin SDK adapters are pinned to the existing `giriraj-pareek` project; mismatched project IDs are rejected.
+- Legacy admin-email fallback is preserved only for verified email accounts; profile fields never grant administrator access.
 - Verified Firebase ID-token authentication and profile bootstrap that merges only allowed fields into the existing `users/{uid}` document.
 - Public library catalogue and protected content reader, including purchase/manual grants and expiring YT password grants.
 - DNS/IP validation and redirect revalidation for outbound protected PDF requests.
@@ -26,7 +27,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Result-alert registration/status integration with existing Firestore collections.
 - Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
 - Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
-- CI workflow runs dependency installation, TypeScript checks, tests and a production build.
+- CI workflow runs dependency installation, TypeScript checks, tests and a production build; a full pipeline completed successfully after the package-material type fixes.
 
 ## Not yet complete
 
