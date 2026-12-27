@@ -29,7 +29,7 @@ export async function GET() {
       db.collection(LEGACY_COLLECTIONS.books).limit(500).get(),
       db.collection(LEGACY_COLLECTIONS.combos).limit(300).get()
     ]);
-    const books = bookSnapshot.docs.filter((doc) => active(doc.data()) && doc.data().category !== "YT");
+    const books = bookSnapshot.docs.filter((doc) => active(doc.data()) && doc.data().hasSecureAsset === true && doc.data().category !== "YT");
     const offers: Array<Record<string, unknown>> = [];
 
     for (const comboDoc of comboSnapshot.docs) {
