@@ -86,6 +86,12 @@ export default function AdminConsole() {
           <p>Continue the existing result-alert service integration.</p>
           <b>Open result alerts ↗</b>
         </a>
+        <a href="/admin/result-alerts">
+          <span>03 / RESULT OPERATIONS</span>
+          <h2>Result-alert monitoring</h2>
+          <p>Monitor queue health, consent-aware WhatsApp/Telegram delivery, dead letters and approved result sources.</p>
+          <b>Open result operations ↗</b>
+        </a>
         <a href="/admin/captcha">
           <span>03 / HUMAN REVIEW</span>
           <h2>CAPTCHA queue</h2>
