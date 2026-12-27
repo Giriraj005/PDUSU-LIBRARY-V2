@@ -58,7 +58,7 @@ export default function PackagesBrowser() {
             <h2>{item.title || "Study package"}</h2>
             <p>{item.subtitle || item.description || "University study material"}</p>
             <div className="library-meta">{[item.programType, item.stream, item.subCourseTitle, item.semester ? "Semester " + item.semester : "", item.medium].filter(Boolean).join(" · ")}</div>
-            <PackagePurchaseButton packageId={item.id} packageType={item.packageType} title={item.title || "Study package"} />
+            <div className="hero-actions"><a className="button button-quiet" href={"/packages/" + encodeURIComponent(item.id)}>View materials ↗</a><PackagePurchaseButton packageId={item.id} packageType={item.packageType} title={item.title || "Study package"} /></div>
           </article>
         ))}
       </section>
