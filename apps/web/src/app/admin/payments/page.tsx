@@ -4,6 +4,11 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase/client";
 
+type Reservation = {
+  kind: string; orderId: string; userId: string; reference: string;
+  amount: number; createdAt: string | null;
+};
+
 type Payment = {
   orderId: string; userId: string; userEmail: string; title: string;
   purchaseType: string; status: string; currency: string; realAmount: number;
@@ -18,6 +23,7 @@ const money = (amount: number, currency: string) => new Intl.NumberFormat("en-IN
 
 export default function AdminPaymentsPage() {
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
   const [message, setMessage] = useState("");
 
@@ -30,6 +36,7 @@ export default function AdminPaymentsPage() {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || "Unable to load payment records.");
       setPayments(Array.isArray(result.payments) ? result.payments : []);
+      setReservations(Array.isArray(result.reservations) ? result.reservations : []);
       setState("ready");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to load payment records.");
@@ -60,6 +67,21 @@ export default function AdminPaymentsPage() {
       {state === "loading" && <p>Loading payment records…</p>}
       {state === "error" && <p role="alert">{message}</p>}
       {state === "ready" && (
+        <>
+        <article className="student-welcome">
+          <h2>Outstanding checkout reservations</h2>
+          <p>{reservations.length} reservation records currently remain in the coupon/referral-credit reservation collections.</p>
+          <p><strong>Important:</strong> reservations are not released automatically. An order may still be payable after a delay; releasing a reservation without a provider-confirmed terminal state could break coupon caps or referral-credit accounting.</p>
+          {reservations.length > 0 && (
+            <ul>
+              {reservations.map((reservation) => (
+                <li key={reservation.kind + ":" + reservation.orderId}>
+                  {reservation.kind.replace(/_/g, " ")} · Order {reservation.orderId} · User {reservation.userId || "—"} · {reservation.reference || "—"}{reservation.amount > 0 ? " · ₹" + reservation.amount : ""} · {reservation.createdAt ? new Date(reservation.createdAt).toLocaleString() : "date unavailable"}
+                </li>
+              ))}
+            </ul>
+          )}
+        </article>
         <section className="student-links" aria-label="Payment records">
           {payments.length === 0 && <p>No payment orders found.</p>}
           {payments.map((payment) => (
@@ -77,6 +99,7 @@ export default function AdminPaymentsPage() {
             </article>
           ))}
         </section>
+        </>
       )}
     </main>
   );
