@@ -69,6 +69,20 @@ test("result-alert registration is authenticated, rate-limited and bound to an a
   assert.doesNotMatch(route, /body\.formUrl/);
 });
 
+test("result WhatsApp retries are cron-authenticated, consent-gated, leased and bounded", async () => {
+  const route = await source("apps/web/src/app/api/result-alerts/notifications/process/route.ts");
+  assert.match(route, /RESULT_CRON_SECRET/);
+  assert.match(route, /timingSafeEqual/);
+  assert.match(route, /consentWhatsAppResult !== true/);
+  assert.match(route, /runTransaction/);
+  assert.match(route, /studentWhatsAppLeaseUntil/);
+  assert.match(route, /studentWhatsAppAttempts/);
+  assert.match(route, /dead_letter/);
+  assert.match(route, /result26\\.shekhauniexam\\.in/);
+  assert.match(route, /limit\\(20\\)/);
+  assert.doesNotMatch(route, /export async function GET/);
+});
+
 test("result-alert status cannot be looked up by public roll number", async () => {
   const route = await source("apps/web/src/app/api/result-alerts/status/route.ts");
   assert.match(route, /ownerUid !== token\.uid/);
