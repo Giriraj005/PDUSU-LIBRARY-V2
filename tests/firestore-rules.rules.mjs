@@ -235,3 +235,30 @@ test("refund requests are private to their owner and cannot be client-written", 
   }));
   await assertSucceeds(getDoc(doc(admin, "refundRequests", "order-1")));
 });
+
+
+test("timetable documents must be explicitly active or published for student reads", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "examTimetables", "published"), { title: "Exam schedule", published: true });
+    await setDoc(doc(db, "examTimetables", "draft"), { title: "Draft schedule", active: false, status: "draft" });
+    await setDoc(doc(db, "examTimetables", "implicit"), { title: "Unpublished by omission" });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  const admin = env.authenticatedContext("admin-1", { admin: true }).firestore();
+  await assertSucceeds(getDoc(doc(student, "examTimetables", "published")));
+  await assertFails(getDoc(doc(student, "examTimetables", "draft")));
+  await assertFails(getDoc(doc(student, "examTimetables", "implicit")));
+  await assertSucceeds(getDoc(doc(admin, "examTimetables", "draft")));
+});
+
+test("helpdesk ticket records are never directly readable or writable by students", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "helpDeskQueries", "ticket-1"), { uid: "student-1", title: "Private support" });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  const admin = env.authenticatedContext("admin-1", { admin: true }).firestore();
+  await assertFails(getDoc(doc(student, "helpDeskQueries", "ticket-1")));
+  await assertFails(setDoc(doc(student, "helpDeskQueries", "ticket-2"), { uid: "student-1", title: "Forged" }));
+  await assertSucceeds(getDoc(doc(admin, "helpDeskQueries", "ticket-1")));
+});

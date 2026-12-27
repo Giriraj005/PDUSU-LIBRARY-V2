@@ -1,8 +1,13 @@
 {
   "name": "PDUSU-LIBRARY",
   "short_name": "PDUSU Library",
+  "description": "University learning, library resources and result alerts",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#172554"
+  "background_color": "#f7f8f4",
+  "theme_color": "#176b4a",
+  "icons": [
+    { "src": "/icons/pdusu.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
 }
