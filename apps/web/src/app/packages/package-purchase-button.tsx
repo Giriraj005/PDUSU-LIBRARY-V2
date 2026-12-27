@@ -10,6 +10,13 @@ declare global {
 }
 
 type Props = { packageId: string; packageType?: string; title: string; onSuccess?: () => void | Promise<void> };
+type PriceSummary = {
+  listPrice: number;
+  couponDiscount: number;
+  referralDiscount: number;
+  creditsUsed: number;
+  finalAmount: number;
+};
 
 async function loadCheckout(): Promise<void> {
   if (window.Razorpay) return;
@@ -30,10 +37,18 @@ async function loadCheckout(): Promise<void> {
   });
 }
 
+const money = (amount: number) => new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", maximumFractionDigits: 2
+}).format(Number.isFinite(amount) ? amount : 0);
+
 export default function PackagePurchaseButton({ packageId, packageType, title, onSuccess }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  const [creditsUsed, setCreditsUsed] = useState("0");
+  const [summary, setSummary] = useState<PriceSummary | null>(null);
 
   async function purchase() {
     const user = firebaseAuth().currentUser;
@@ -41,18 +56,28 @@ export default function PackagePurchaseButton({ packageId, packageType, title, o
       window.location.assign("/login");
       return;
     }
-    setBusy(true); setMessage(""); setError("");
+    setBusy(true); setMessage(""); setError(""); setSummary(null);
     try {
       const token = await user.getIdToken();
       const purchaseType = packageType === "compulsory" ? "compulsoryPackage" : "subjectPackage";
       const orderResponse = await fetch("/api/payments/order", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-        body: JSON.stringify({ packageId, purchaseType }),
+        body: JSON.stringify({
+          packageId,
+          purchaseType,
+          couponCode: couponCode.trim(),
+          referralCode: referralCode.trim(),
+          creditsUsed: Math.max(0, Math.floor(Number(creditsUsed) || 0))
+        }),
         cache: "no-store"
       });
-      const order = await orderResponse.json() as { orderId?: string; amount?: number; currency?: string; keyId?: string; error?: string };
+      const order = await orderResponse.json() as {
+        orderId?: string; amount?: number; currency?: string; keyId?: string;
+        error?: string; summary?: PriceSummary;
+      };
       if (!orderResponse.ok || !order.orderId || !order.keyId) throw new Error(order.error || "Could not create payment order.");
+      setSummary(order.summary || null);
 
       await loadCheckout();
       if (!window.Razorpay) throw new Error("Payment checkout is unavailable.");
@@ -95,9 +120,58 @@ export default function PackagePurchaseButton({ packageId, packageType, title, o
 
   return (
     <div className="book-access-wrap">
-      <button type="button" className="book-access-button" onClick={purchase} disabled={busy}>
-        {busy ? "Preparing secure checkout…" : "Buy package ↗"}
-      </button>
+      <div className="auth-card">
+        <label>
+          Coupon code
+          <input
+            type="text" autoComplete="off" maxLength={80} value={couponCode}
+            onChange={(event) => {
+              const value = event.target.value;
+              setCouponCode(value);
+              if (value.trim()) setReferralCode("");
+              setSummary(null);
+            }}
+            disabled={busy || Boolean(referralCode.trim())}
+            placeholder="Enter coupon code"
+          />
+        </label>
+        <label>
+          Referral code
+          <input
+            type="text" autoComplete="off" maxLength={80} value={referralCode}
+            onChange={(event) => {
+              const value = event.target.value;
+              setReferralCode(value);
+              if (value.trim()) setCouponCode("");
+              setSummary(null);
+            }}
+            disabled={busy || Boolean(couponCode.trim())}
+            placeholder="Enter a friend's referral code"
+          />
+        </label>
+        <label>
+          Use referral credits (₹)
+          <input
+            type="number" inputMode="numeric" min="0" step="1" max="100000"
+            value={creditsUsed}
+            onChange={(event) => { setCreditsUsed(event.target.value); setSummary(null); }}
+            disabled={busy}
+          />
+        </label>
+        <p className="fine-print">Coupon and referral codes cannot be combined. Referral credits can be used with either. Discounts and available credits are checked securely by the server.</p>
+        {summary && (
+          <div className="form-message" role="status">
+            <p>List price: {money(summary.listPrice)}</p>
+            {summary.couponDiscount > 0 && <p>Coupon discount: −{money(summary.couponDiscount)}</p>}
+            {summary.referralDiscount > 0 && <p>Referral discount: −{money(summary.referralDiscount)}</p>}
+            {summary.creditsUsed > 0 && <p>Referral credits: −{money(summary.creditsUsed)}</p>}
+            <p><strong>Payable: {money(summary.finalAmount)}</strong></p>
+          </div>
+        )}
+        <button type="button" className="book-access-button" onClick={purchase} disabled={busy}>
+          {busy ? "Preparing secure checkout…" : "Buy package ↗"}
+        </button>
+      </div>
       {message && <p className="form-message" role="status">{message}</p>}
       {error && <p className="form-message" role="alert">{error}</p>}
     </div>
