@@ -10,16 +10,18 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const snapshot = await adminDb().collection("helpDeskQueries").limit(100).get();
-    const items = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
-      .map((item) => ({
-        id: item.id, uid: String(item.uid || item.userId || ""),
-        title: String(item.title || item.subject || "Support request").slice(0, 160),
-        message: String(item.message || item.query || "").slice(0, 3000),
-        category: String(item.category || "General").slice(0, 60),
-        status: String(item.status || "open").slice(0, 30),
-        adminReply: String(item.adminReply || "").slice(0, 3000),
-        createdAt: item.createdAt?.toDate ? item.createdAt.toDate().toISOString() : null
-      }));
+    const items = snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        id: doc.id, uid: String(data.uid || data.userId || ""),
+        title: String(data.title || data.subject || "Support request").slice(0, 160),
+        message: String(data.message || data.query || "").slice(0, 3000),
+        category: String(data.category || "General").slice(0, 60),
+        status: String(data.status || "open").slice(0, 30),
+        adminReply: String(data.adminReply || "").slice(0, 3000),
+        createdAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : null
+      };
+    });
     return NextResponse.json({ items }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return NextResponse.json({ error: error instanceof AuthorizationError ? "Administrator access is required." : "Unable to load support queue." }, { status: error instanceof AuthorizationError ? 403 : 500 });
