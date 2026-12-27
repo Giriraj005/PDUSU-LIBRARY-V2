@@ -35,11 +35,11 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Separate cron-protected WhatsApp retry endpoint with consent re-checks, transactional delivery leases, expired-lease recovery, capped attempts, exponential backoff and dead-letter state.
 - WhatsApp template fallback is restricted to Meta's explicit 24-hour customer-service-window error; ambiguous network/time-out failures are not followed by a second send attempt.
 - Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
-- Admin-only read-only payment ledger showing the latest 100 orders, buyer, payment status, amounts, discounts, credits and Razorpay references; no refund or access mutation controls are exposed.
+- Admin-only read-only payment ledger showing the latest 100 orders, buyer, payment status, amounts, discounts, credits and Razorpay references, plus a read-only view of outstanding coupon/referral-credit reservations; no reservation-release or access mutation controls are exposed.
 - CI workflow runs dependency installation, TypeScript checks, tests and a production build. Release readiness requires all checks to pass on the latest `develop` head; latest branch CI results must be checked before release; earlier retry-worker commits exposed failing unit/security assertions, which were subsequently corrected.
 
 - Student refund request page and API for paid orders; one request per order, authenticated ownership checks and server-side transaction.
-- Admin-only refund review queue with constrained status transitions and required audit note. This is manual record keeping only: it does not call Razorpay refunds and never changes purchase/access entitlements.
+- Admin-only refund review queue with constrained status transitions, required admin notes and append-only review-event history. This is manual record keeping only: it does not call Razorpay refunds and never changes purchase/access entitlements.
 
 ## Not yet complete
 
