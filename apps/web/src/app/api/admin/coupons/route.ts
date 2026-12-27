@@ -133,6 +133,9 @@ export async function PATCH(request: Request) {
       if (coupon.maxUses > 0 && coupon.maxUses < usedCount + reservedCount) {
         throw new Error("Usage cap cannot be lower than already used plus reserved coupon slots.");
       }
+      if (coupon.oneUsePerUser !== (current.oneUsePerUser === true) && reservedCount > 0) {
+        throw new Error("One-use-per-student policy cannot change while checkout reservations are outstanding.");
+      }
       if (coupon.code !== String(current.code || "")) {
         const duplicate = await transaction.get(db.collection("coupons").where("code", "==", coupon.code).limit(2));
         if (duplicate.docs.some((doc) => doc.id !== couponId)) throw new Error("A coupon with this code already exists.");
