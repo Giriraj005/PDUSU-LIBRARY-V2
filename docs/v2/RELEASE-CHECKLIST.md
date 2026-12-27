@@ -4,7 +4,7 @@ This checklist prepares the existing V2 project for a controlled release. It doe
 
 ## 1. Environment mapping
 
-Set values only in the hosting provider's encrypted environment settings. Never commit .env.local, service-account JSON, private keys or provider tokens.
+Set values only in the hosting provider's encrypted environment settings. Never commit .env.local, service-account JSON, private keys or provider tokens. Run npm run preflight:release in the preview environment before release; it checks required variable names, project-ID consistency and HTTPS origins, and reports names only (never values).
 
 | Area | Variables |
 |---|---|

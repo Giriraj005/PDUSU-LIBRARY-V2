@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { inspectEnvironment } from "../scripts/release-preflight.mjs";
 
 async function source(path) { return readFile(new URL("../" + path, import.meta.url), "utf8"); }
 
@@ -54,4 +55,38 @@ test("backup and restore integration test is wired into Firestore Emulator CI", 
   assert.match(integration, /--confirm-project=/);
   assert.match(workflow, /npm run test:rules && npm run test:backup/);
   assert.equal(pkg.scripts["test:backup"], "node --test tests/phase6-backup-emulator.test.mjs");
+});
+
+test("release preflight validates names and URLs without revealing secret values", () => {
+  const env = {
+    NEXT_PUBLIC_APP_URL: "https://app.example.com",
+    NEXT_PUBLIC_FIREBASE_API_KEY: "public-test-key",
+    NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: "demo.firebaseapp.com",
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: "demo-project",
+    NEXT_PUBLIC_FIREBASE_APP_ID: "1:123:web:demo",
+    FIREBASE_PROJECT_ID: "demo-project",
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: "demo-project", client_email: "test@example.com", private_key: "never-print-this-private-key" }),
+    ADMIN_EMAILS: "admin@example.com",
+    RAZORPAY_KEY_ID: "rzp_test_demo",
+    RAZORPAY_KEY_SECRET: "test-razorpay-secret",
+    RAZORPAY_WEBHOOK_SECRET: "test-webhook-secret",
+    PAYMENT_RECONCILIATION_SECRET: "test-reconcile-secret",
+    CONTENT_ORIGIN: "https://content.example.com",
+    CONTENT_SIGNING_SECRET: "test-content-secret",
+    CONTENT_ALLOWED_HOSTS: "content.example.com",
+    RESULT_WORKER_URL: "https://worker.example.com",
+    RESULT_WORKER_SECRET: "test-worker-secret",
+    RESULT_CRON_SECRET: "test-cron-secret",
+    RESULT_OFFICIAL_HOSTS: "shekhauniexam.in"
+  };
+  const result = inspectEnvironment(env);
+  assert.equal(result.ok, true);
+  assert.ok(result.warnings.some((warning) => warning.includes("WhatsApp")));
+  assert.ok(result.warnings.some((warning) => warning.includes("Telegram")));
+  assert.equal(JSON.stringify(result).includes("test-worker-secret"), false);
+  assert.equal(JSON.stringify(result).includes("never-print-this-private-key"), false);
+  const invalid = inspectEnvironment({ ...env, NEXT_PUBLIC_APP_URL: "http://app.example.com", FIREBASE_PROJECT_ID: "wrong-project" });
+  assert.equal(invalid.ok, false);
+  assert.ok(invalid.errors.some((error) => error.includes("NEXT_PUBLIC_APP_URL")));
+  assert.ok(invalid.errors.some((error) => error.includes("must match")));
 });
