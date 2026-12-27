@@ -27,7 +27,10 @@ export async function GET(request: Request) {
       updatedAt,
       officialPortal: "https://shekhauniexam.in/"
     }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return NextResponse.json({ error: "Please sign in to view your result-alert status." }, { status: 401 });
+  } catch (error) {
+    if (error instanceof AuthenticationError) {
+      return NextResponse.json({ error: "Please sign in to view your result-alert status." }, { status: 401 });
+    }
+    return NextResponse.json({ error: "Result-alert status is temporarily unavailable." }, { status: 500 });
   }
 }
