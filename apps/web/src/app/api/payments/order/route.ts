@@ -139,7 +139,7 @@ async function resolveItem(db: Firestore, body: Record<string, unknown>): Promis
       book.category !== "YT";
   });
   if (itemType === "combo") {
-    const comboSnapshot = await db.collection("combos").limit(300).get();
+    const comboSnapshot = await db.collection(LEGACY_COLLECTIONS.combos).limit(300).get();
     const comboDoc = comboSnapshot.docs.find((doc) => {
       const data = doc.data();
       return String(data.stream || "") === stream && String(data.semester || "") === semester && active(data);
