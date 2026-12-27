@@ -109,8 +109,13 @@ async function fillFields(page, params) {
 async function hasCaptcha(page) { return Boolean(await firstVisible(page, CAPTCHA_INPUTS)); }
 async function getCaptchaImage(page) {
   const image = await firstVisible(page, CAPTCHA_IMAGES);
-  return image ? (await image.screenshot({ type: "png" })).toString("base64") : null;
+  if (image) {
+    try { return { imageBase64: (await image.screenshot({ type: "png" })).toString("base64"), fullPage: false }; }
+    catch {}
+  }
+  return { imageBase64: (await page.screenshot({ type: "png", fullPage: true })).toString("base64"), fullPage: true };
 }
+
 async function submit(page, text = "") {
   if (text) {
     const captcha = await firstVisible(page, CAPTCHA_INPUTS);
@@ -136,7 +141,7 @@ async function inspect(page, rollNo) {
     resultStatus: captchaFailed ? "captcha_failed" : captcha ? "captcha_required" : resultFound ? "result_found" : notFound ? "not_found" : "unknown",
     reason: captchaFailed ? "captcha_failed" : captcha ? "captcha_required" : notFound ? "not_found" : resultFound ? "result_found" : "no_clear_result_signature" };
 }
-function buildResult(params, selected, state, durationMs) {
+function buildResult(params, selected, state, durationMs, captchaMode = "skip", attempts = 1) {
   return { success: true, rollNo: params.rollNo, yearPart: params.yearPart, resultType: params.resultType, formUrl: params.formUrl,
     resultFound: state.resultFound, resultStatus: state.resultStatus, reason: state.reason, needsHuman: state.needsHuman,
     selected: selected || {}, marksSummary: state.needsHuman ? "" : state.text.slice(0, 3500),
@@ -189,7 +194,7 @@ export async function startCaptchaSession(input) {
   const params = { ...input, formUrl: resolveOfficialFormUrl(input.formUrl) };
   if (sessions.size >= MAX_SESSIONS) return { state: "busy", error: "All manual CAPTCHA sessions are in use." };
   const opened = await openPage(params.formUrl, true);
-  const session = { id: randomUUID(), browser: opened.browser, page: opened.page, params, startedAt: Date.now(), timer: null, selected: null };
+  const session = { id: randomUUID(), browser: opened.browser, page: opened.page, params, startedAt: Date.now(), timer: null, selected: null, attempts: 1 };
   try {
     await navigate(session.page, params.formUrl);
     session.selected = await fillFields(session.page, params);
@@ -213,13 +218,14 @@ export async function submitCaptchaSession({ sessionId, text }) {
   await submit(session.page, text);
   const state = await inspect(session.page, session.params.rollNo);
   if (state.needsHuman) {
+    session.attempts += 1;
     await session.page.reload({ waitUntil: "domcontentloaded" });
     session.selected = await fillFields(session.page, session.params);
     const imageBase64 = await getCaptchaImage(session.page);
     if (!imageBase64) { await closeCaptchaSession(sessionId); return { state: "expired" }; }
     return { state: "captcha_rejected", sessionId, reason: state.reason, imageBase64, fullPage: false };
   }
-  const result = buildResult(session.params, session.selected, state, Date.now() - session.startedAt);
+  const result = buildResult(session.params, session.selected, state, Date.now() - session.startedAt, "session", session.attempts);
   await closeCaptchaSession(sessionId);
   return { state: "done", result };
 }
