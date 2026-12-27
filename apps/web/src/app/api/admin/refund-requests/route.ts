@@ -1,0 +1,84 @@
+import { NextResponse } from "next/server";
+import { FieldValue } from "firebase-admin/firestore";
+import { adminDb } from "@/lib/firebase/admin";
+import { AuthenticationError } from "@/lib/auth/verify-id-token";
+import { AuthorizationError, requireAdmin } from "@/lib/auth/require-admin";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+function iso(value: unknown): string | null {
+  if (!value) return null;
+  const date = typeof (value as { toDate?: unknown }).toDate === "function"
+    ? (value as { toDate: () => Date }).toDate()
+    : new Date(value as string | number);
+  return Number.isFinite(date.getTime()) ? date.toISOString() : null;
+}
+
+export async function GET(request: Request) {
+  try {
+    await requireAdmin(request);
+    const snapshot = await adminDb().collection("refundRequests").limit(200).get();
+    const requests = snapshot.docs.map((doc) => {
+      const data = doc.data();
+      return {
+        orderId: doc.id,
+        userId: String(data.userId || ""),
+        userEmail: String(data.userEmail || ""),
+        title: String(data.title || "Study material"),
+        amount: Number(data.amount || 0),
+        currency: String(data.currency || "INR"),
+        paymentId: String(data.razorpayPaymentId || ""),
+        reason: String(data.reason || ""),
+        status: String(data.status || "requested"),
+        adminNote: String(data.adminNote || ""),
+        createdAt: iso(data.createdAt),
+        updatedAt: iso(data.updatedAt)
+      };
+    }).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    return NextResponse.json({ success: true, requests }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    const status = error instanceof AuthorizationError ? 403 : error instanceof AuthenticationError ? 401 : 500;
+    return NextResponse.json({ error: status === 401 ? "Sign in is required." : status === 403 ? "Administrator access is required." : "Refund requests could not be loaded." }, { status, headers: { "Cache-Control": "no-store" } });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const admin = await requireAdmin(request);
+    const body = await request.json().catch(() => ({})) as Record<string, unknown>;
+    const orderId = String(body.orderId || "").trim();
+    const nextStatus = String(body.status || "");
+    const note = String(body.adminNote || "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 1000);
+    const allowed = new Set(["under_review", "approved_for_manual_processing", "declined", "manual_refund_recorded"]);
+    if (!/^[A-Za-z0-9_-]{1,150}$/.test(orderId) || !allowed.has(nextStatus) || note.length < 3) {
+      return NextResponse.json({ error: "Provide a valid request, review status and admin note." }, { status: 400 });
+    }
+    const ref = adminDb().collection("refundRequests").doc(orderId);
+    await adminDb().runTransaction(async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!snapshot.exists) throw new Error("REQUEST_NOT_FOUND");
+      const current = String(snapshot.data()?.status || "requested");
+      const transitions: Record<string, string[]> = {
+        requested: ["under_review", "declined"],
+        under_review: ["approved_for_manual_processing", "declined"],
+        approved_for_manual_processing: ["manual_refund_recorded"]
+      };
+      if (!transitions[current]?.includes(nextStatus)) throw new Error("INVALID_TRANSITION");
+      transaction.update(ref, {
+        status: nextStatus,
+        adminNote: note,
+        reviewedBy: String(admin.uid),
+        updatedAt: FieldValue.serverTimestamp(),
+        ...(nextStatus === "manual_refund_recorded" ? { manualRefundRecordedAt: FieldValue.serverTimestamp() } : {})
+      });
+    });
+    return NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    const code = error instanceof Error ? error.message : "";
+    if (code === "REQUEST_NOT_FOUND") return NextResponse.json({ error: "Refund request not found." }, { status: 404 });
+    if (code === "INVALID_TRANSITION") return NextResponse.json({ error: "That status change is not allowed." }, { status: 409 });
+    const status = error instanceof AuthorizationError ? 403 : error instanceof AuthenticationError ? 401 : 500;
+    return NextResponse.json({ error: status === 401 ? "Sign in is required." : status === 403 ? "Administrator access is required." : "Refund request could not be updated." }, { status, headers: { "Cache-Control": "no-store" } });
+  }
+}
