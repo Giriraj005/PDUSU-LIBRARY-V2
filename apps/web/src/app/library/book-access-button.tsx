@@ -69,7 +69,7 @@ export default function BookAccessButton({ bookId, requiresCode = false }: { boo
   async function verifyCode() {
     const user = firebaseAuth().currentUser;
     if (!user) { window.location.assign("/login"); return; }
-    if (!/^\\d{6}$/.test(code.trim())) {
+    if (!/^\d{6}$/.test(code.trim())) {
       setError("Enter the six-digit access code.");
       return;
     }
@@ -100,7 +100,7 @@ export default function BookAccessButton({ bookId, requiresCode = false }: { boo
       {error && <p className="book-access-error" role="alert">{error}</p>}
       {showCode && (
         <div className="book-access-code">
-          <label>Six-digit class access code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} maxLength={6} /></label>
+          <label>Six-digit class access code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} maxLength={6} /></label>
           <button type="button" className="book-access-button" onClick={verifyCode} disabled={busy || code.length !== 6}>{busy ? "Verifying…" : "Verify code and open"}</button>
         </div>
       )}
