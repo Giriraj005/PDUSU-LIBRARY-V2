@@ -146,24 +146,24 @@ export async function fulfillCapturedPayment(input: {
 
       const creditsRequested = Math.max(0, Number(freshOrder.creditsUsed) || 0);
       let creditsApplied = 0;
-      if (creditsRequested > 0 && buyerSnapshot?.exists) {
-        const buyer = buyerSnapshot.data() || {};
-        const reserved = Math.max(0, Number(buyer.referralCreditsReserved) || 0);
-        const balance = Math.max(0, Number(buyer.referralCredits) || 0);
-        // The reservation protects the balance from concurrent orders. Only
-        // reserved credits are consumed; never debit an unreserved balance.
-        const reservedForOrder = creditReservationSnapshot?.exists
-          ? Math.max(0, Number(creditReservationSnapshot.data()?.amount) || 0)
-          : 0;
-        creditsApplied = Math.min(creditsRequested, reservedForOrder, balance);
-        if (creditReservationSnapshot?.exists) {
-          transaction.update(buyerRef, {
-            referralCredits: balance - creditsApplied,
-            referralCreditsReserved: Math.max(0, reserved - reservedForOrder),
-            ...(creditsApplied > 0 ? { creditsUsed: FieldValue.increment(creditsApplied) } : {})
-          });
-          transaction.delete(creditReservationRef);
+      if (creditsRequested > 0) {
+        if (!buyerSnapshot?.exists || !creditReservationSnapshot?.exists) {
+          throw new PaymentFulfillmentError("Reserved referral credits are missing; payment fulfillment needs review.", 409);
         }
+        const buyer = buyerSnapshot.data() || {};
+        const reservedTotal = Math.max(0, Number(buyer.referralCreditsReserved) || 0);
+        const balance = Math.max(0, Number(buyer.referralCredits) || 0);
+        const reservedForOrder = Math.max(0, Number(creditReservationSnapshot.data()?.amount) || 0);
+        if (reservedForOrder !== creditsRequested || reservedTotal < reservedForOrder || balance < creditsRequested) {
+          throw new PaymentFulfillmentError("Reserved referral credit balance does not match this order; payment fulfillment needs review.", 409);
+        }
+        creditsApplied = creditsRequested;
+        transaction.update(buyerRef, {
+          referralCredits: balance - creditsApplied,
+          referralCreditsReserved: reservedTotal - reservedForOrder,
+          creditsUsed: FieldValue.increment(creditsApplied)
+        });
+        transaction.delete(creditReservationRef);
       }
 
       if (referrerRef && referrerSnapshot?.exists && referralRef && !referralSnapshot?.exists) {
