@@ -41,7 +41,7 @@ async function hasAccess(uid: string, email: string, claims: Record<string, unkn
       asset.ytPasswordHmac || asset.ytPasswordHash || asset.ytCodeHash || asset.ytPassword);
     if (!hasPassword) return true;
     const grantId = createHash("sha256").update(uid + ":" + bookId).digest("hex");
-    const grantSnapshot = await db.collection("ytAccessGrants").doc(grantId).get();
+    const grantSnapshot = await db.collection(LEGACY_COLLECTIONS.ytAccessGrants).doc(grantId).get();
     if (!grantSnapshot.exists) return false;
     const grant = grantSnapshot.data() || {};
     const expiry = grant.expiresAt?.toDate ? grant.expiresAt.toDate() : new Date(grant.expiresAt || 0);
@@ -77,7 +77,7 @@ async function hasAccess(uid: string, email: string, claims: Record<string, unkn
     Array.isArray(purchase.unitBookIds) && purchase.unitBookIds.map(String).includes(bookId)
   )) return true;
 
-  for (const collectionName of ["manualAccess", "manualPaidAccess"]) {
+  for (const collectionName of [LEGACY_COLLECTIONS.manualAccess, LEGACY_COLLECTIONS.manualPaidAccess]) {
     const snapshot = await db.collection(collectionName).where("userId", "==", uid).limit(500).get();
     const grant = snapshot.docs.map((doc) => doc.data()).find((item) => String(item.bookId || "") === bookId);
     if (grant && isActiveGrant(grant)) return true;
