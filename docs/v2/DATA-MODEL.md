@@ -7,6 +7,7 @@ V2 keeps the existing Firebase project `giriraj-pareek` and reuses the legacy co
 - Identity: `users`
 - Library: `books`, `bookAssets`
 - Packages: `subjectPackages`, `packageMaterials`, `packageMaterialAssets`
+- Legacy bundle catalogue: `combos` (course/semester pricing; bundle entitlements are stored in `purchases`)
 - Payments/access: `paymentOrders`, `purchases`, `coupons`, `manualAccess`, `manualPaidAccess`, `manualPackageAccess`, `manualCourseAccess`
 - Video access: `ytAccessGrants`, `ytPasswordAttempts`
 - Results: `result_registrations`, `result_queue`, `result_outputs`, `result_sources`, `result_logs`
