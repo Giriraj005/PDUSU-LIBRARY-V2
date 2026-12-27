@@ -57,6 +57,7 @@ function parseMaterial(body: Record<string, unknown>) {
       contentType,
       driveUrl: driveUrl || FieldValue.delete(),
       content: content || FieldValue.delete(),
+      storageUrl: FieldValue.delete(),
       existingBookId: existingBookId || FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp()
     }
