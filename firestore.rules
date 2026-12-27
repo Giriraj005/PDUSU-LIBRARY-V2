@@ -45,6 +45,14 @@ service cloud.firestore {
          (data.ownerUid is string && data.ownerUid == request.auth.uid));
     }
 
+    function safePublicCommunityData(data) {
+      return !data.keys().hasAny([
+        'email', 'userEmail', 'studentName', 'name', 'uid',
+        'userId', 'ownerUid', 'phone', 'mobile', 'rollNo',
+        'dateOfBirth', 'dob'
+      ]);
+    }
+
     // Student profile: private to its owner; sensitive balances and roles are server-controlled.
     match /users/{uid} {
       allow read: if isAdmin() || isSelf(uid);
@@ -268,9 +276,11 @@ service cloud.firestore {
 
     match /communityDoubts/{doubtId} {
       allow read: if isAdmin() ||
-        resource.data.published == true ||
-        resource.data.status == 'published' ||
-        ownsByUserIdOrUid(resource.data);
+        ownsByUserIdOrUid(resource.data) ||
+        (
+          (resource.data.published == true || resource.data.status == 'published') &&
+          safePublicCommunityData(resource.data)
+        );
       allow create: if signedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.question is string &&
@@ -297,7 +307,7 @@ service cloud.firestore {
     }
 
     match /communityDoubtReplies/{replyId} {
-      allow read: if true;
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data) || safePublicCommunityData(resource.data);
       allow create: if signedIn() &&
         request.resource.data.userId == request.auth.uid &&
         request.resource.data.message is string &&
