@@ -44,11 +44,11 @@ export async function POST(request: Request) {
       }
       const client = razorpayClient();
       const confirmedPayment = await client.payments.fetch(payment.id);
-      if (
-        confirmedPayment.order_id !== payment.order_id ||
-        confirmedPayment.status !== "failed"
-      ) {
-        return NextResponse.json({ received: true, skipped: true, reason: "provider_payment_not_failed" });
+      if (confirmedPayment.order_id !== payment.order_id) {
+        return NextResponse.json({ error: "Failed payment does not match the webhook order." }, { status: 400 });
+      }
+      if (confirmedPayment.status !== "failed") {
+        return NextResponse.json({ error: "Payment provider has not confirmed a failed state yet." }, { status: 409 });
       }
 
       // A failed payment attempt must not release reservations while another
