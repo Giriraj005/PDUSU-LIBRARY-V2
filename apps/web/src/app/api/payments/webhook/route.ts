@@ -61,9 +61,7 @@ export async function POST(request: Request) {
       if (!failedPaymentPresent) {
         return NextResponse.json({ error: "Failed payment is not yet visible in the provider order ledger." }, { status: 409 });
       }
-      const activePayment = items.some((item) =>
-        !["failed", "refunded"].includes(String(item.status || ""))
-      );
+      const activePayment = items.some((item) => item.status !== "failed");
       if (activePayment) {
         return NextResponse.json({ received: true, skipped: true, reason: "order_has_active_payment" });
       }
