@@ -51,11 +51,21 @@ export async function POST(request: Request) {
     }
 
     const queue = db.collection(LEGACY_COLLECTIONS.resultQueue);
-    const pending = await queue.where("status", "in", ["pending", "failed_retrying", "checking"]).limit(10).get();
-    const endpoint = workerEndpoint();
+    const [readySnapshot, checkingSnapshot] = await Promise.all([
+      queue.where("status", "in", ["pending", "failed_retrying"]).limit(3).get(),
+      queue.where("status", "==", "checking").limit(10).get()
+    ]);
+    const staleChecking = checkingSnapshot.docs.filter((doc) => {
+      const lease = doc.data().leaseUntil;
+      const leaseMs = lease?.toDate ? lease.toDate().getTime() : new Date(lease || 0).getTime();
+      return leaseMs <= Date.now();
+    }).slice(0, Math.max(0, 3 - readySnapshot.docs.length));
+    const candidates = [...readySnapshot.docs, ...staleChecking].slice(0, 3);
     const results: Array<{ queueId: string; status: string }> = [];
+    if (!candidates.length) return NextResponse.json({ success: true, processed: 0, found: 0, needsCaptcha: 0, results });
+    const endpoint = workerEndpoint();
 
-    for (const candidate of pending.docs) {
+    for (const candidate of candidates) {
       const claim = await db.runTransaction(async (transaction) => {
         const fresh = await transaction.get(candidate.ref);
         if (!fresh.exists) return null;
