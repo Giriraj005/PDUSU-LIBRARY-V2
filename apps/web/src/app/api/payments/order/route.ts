@@ -194,7 +194,7 @@ export async function POST(request: Request) {
     // accepted only for package checkout, matching the original checkout.
     const packagePurchase = item.purchaseType === "subjectPackage" || item.purchaseType === "compulsoryPackage";
     const couponId = packagePurchase ? clean(body.couponId, 150) : "";
-    const referralCodeInput = packagePurchase ? clean(body.referralCode, 80).toUpperCase().replace(/\\s+/g, "") : "";
+    const referralCodeInput = packagePurchase ? clean(body.referralCode, 80).toUpperCase().replace(/\s+/g, "") : "";
     const requestedCredits = packagePurchase ? Math.max(0, Math.floor(Number(body.creditsUsed) || 0)) : 0;
     let couponDiscount = 0;
     let couponCode: string | null = null;
