@@ -36,7 +36,14 @@ export async function POST(request: Request) {
       ytCode: FieldValue.delete(),
       updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
-    await bookRef.set({ hasYtPassword: true, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+    await bookRef.set({
+      hasYtPassword: true,
+      ytPasswordHash: FieldValue.delete(),
+      ytCodeHash: FieldValue.delete(),
+      ytPassword: FieldValue.delete(),
+      ytCode: FieldValue.delete(),
+      updatedAt: FieldValue.serverTimestamp()
+    }, { merge: true });
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof AuthenticationError) return NextResponse.json({ success: false, error: error.message }, { status: 401 });
