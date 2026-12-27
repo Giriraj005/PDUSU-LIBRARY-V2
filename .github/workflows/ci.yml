@@ -1,4 +1,4 @@
-name: CI # recheck admin catalogue helper after typecheck fix
+name: CI # verify package material and admin catalogue typecheck fix
 on:
   push:
     branches: [main, develop, "v2/**"]
