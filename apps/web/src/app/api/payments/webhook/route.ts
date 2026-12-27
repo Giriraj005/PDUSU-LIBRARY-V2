@@ -51,8 +51,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Payment provider has not confirmed a failed state yet." }, { status: 409 });
       }
 
-      // A failed payment attempt must not release reservations while another
-      // payment for the same order is still authorized or captured.
+      // Release only when every provider-listed payment for this order is failed.
+      // Any other state (including created, authorized, captured or refunded) blocks release.
       const orderPayments = await client.orders.fetchPayments(payment.order_id);
       const items = Array.isArray(orderPayments.items) ? orderPayments.items : [];
       const failedPaymentPresent = items.some((item) =>
