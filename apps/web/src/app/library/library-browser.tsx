@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import BookAccessButton from "./book-access-button";
 import LibraryPurchaseButton from "./purchase-button";
 
+type Offer = { id: string; itemType: "combo" | "unitBundle"; title: string; price: number; stream: string; semester: string; medium: string; subject?: string; resourceCount: number };
+
 type Book = {
   id: string;
   title?: string;
@@ -24,14 +26,14 @@ type Book = {
 };
 
 export default function LibraryBrowser() {
-  const [books, setBooks] = useState<Book[]>([]);
+  const [books, setBooks] = useState<Book[]>([]);\n  const [offers, setOffers] = useState<Offer[]>([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let active = true;
-    fetch("/api/library/books", { cache: "no-store" })
+    fetch("/api/library/offers", { cache: "no-store" })\n      .then(async (response) => response.ok ? response.json() as Promise<{ offers: Offer[] }> : { offers: [] })\n      .then((data) => { if (active) setOffers(data.offers || []); })\n      .catch(() => {});\n    fetch("/api/library/books", { cache: "no-store" })
       .then(async (response) => {
         if (!response.ok) throw new Error("The existing library could not be loaded.");
         return response.json() as Promise<{ books: Book[] }>;
