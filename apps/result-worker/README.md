@@ -1,6 +1,6 @@
 # Existing PDUSU result worker — hardened monorepo source
 
-This workspace ports the original Playwright/Express Cloudflare Container service. It is not a new backend. Preserve the existing Cloudflare Worker name, Durable Object class, binding, migration tag and production service until an explicitly approved cutover.
+This workspace ports the already-deployed legacy result worker's Playwright/Express Cloudflare Container service. It is not a new backend. Preserve the existing Cloudflare Worker name, Durable Object class, binding, migration tag and production service until an explicitly approved cutover.
 
 ## Contract
 - `POST /fetch-result`: server-to-server result lookup.

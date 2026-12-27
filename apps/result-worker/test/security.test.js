@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { OFFICIAL_FORMS, resolveOfficialFormUrl, isAllowedBrowserRequest, validateWorkerPayload, safeEqual } from "../security.js";
 
 test("only exact allowlisted official result forms are accepted", () => {
@@ -38,4 +39,17 @@ test("service secret comparison rejects empty, mismatched and length-mismatched 
   assert.equal(safeEqual("", ""), false);
   assert.equal(safeEqual("secret", "secreT"), false);
   assert.equal(safeEqual("short", "longer"), false);
+});
+
+test("worker authentication is header-only and the existing singleton Durable Object is preserved", async () => {
+  const server = await readFile(new URL("../server.js", import.meta.url), "utf8");
+  const entry = await readFile(new URL("../src/index.js", import.meta.url), "utf8");
+  const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+  assert.match(server, /req\.get\("x-worker-secret"\)/);
+  assert.doesNotMatch(server, /req\.query\.secret|req\.body\?\.secret|body\.secret/);
+  assert.match(entry, /getByName\("cf-singleton-container"\)/);
+  assert.doesNotMatch(entry, /@cloudflare\/containers/);
+  assert.equal(pkg.dependencies["playwright"], "1.63.0");
+  assert.equal(pkg.dependencies["express"], "4.21.2");
+  assert.equal("@cloudflare/containers" in pkg.dependencies, false);
 });
