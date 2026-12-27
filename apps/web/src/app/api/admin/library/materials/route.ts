@@ -165,7 +165,9 @@ export async function DELETE(request: Request) {
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const id = clean(body.id, 150);
     if (!/^[A-Za-z0-9_-]{1,150}$/.test(id)) throw new InputError("A valid material ID is required.");
-    await adminDb().collection(LEGACY_COLLECTIONS.packageMaterials).doc(id).set({
+    const ref = adminDb().collection(LEGACY_COLLECTIONS.packageMaterials).doc(id);
+    if (!(await ref.get()).exists) throw new InputError("Material not found.", 404);
+    await ref.set({
       active: false, published: false, archived: true, updatedAt: FieldValue.serverTimestamp()
     }, { merge: true });
     return NextResponse.json({ success: true, archived: true });
