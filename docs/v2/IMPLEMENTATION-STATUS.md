@@ -26,7 +26,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Server-priced Razorpay checkout for direct books, legacy course combos, unit bundles and subject/compulsory packages; captured-payment verification and shared idempotent purchase fulfillment for checkout and signed webhooks.
 - Legacy promotion rules ported for package checkout: coupon flat/percentage discounts with expiry, usage caps and one-use-per-user checks; coupon/referral exclusivity; ₹10 buyer referral discount; ₹15 referrer reward; and buyer referral-credit redemption. New accounts receive a unique server-issued referral code; students can view/share their code and see their own available credit balance from the dashboard. Package checkout exposes coupon, referral and credit inputs and returns a server-calculated price summary. Checkout order creation is rate-limited per account.
 - Coupon usage slots and buyer referral-credit balances are reserved transactionally when a Razorpay order is created. Payment fulfillment atomically creates the purchase, consumes coupon/credit reservations, updates referrer balances/counts, records `referralTransactions` and `paymentEffects`, and writes buyer/referrer notifications. Repeated webhook/browser/reconciliation deliveries cannot double-apply these effects.
-- Cron-protected payment reconciliation endpoint recovers eligible captured payments by checking Razorpay order payments and reusing transactional fulfillment; configuration and scheduling are documented, but no live cron or Firebase index has been created.
+- Cron-protected payment reconciliation endpoint recovers eligible captured payments by checking Razorpay order payments and reusing transactional fulfillment. A 15-minute GitHub Actions schedule is committed; it remains inactive until merged to the default branch and configured with the deployed app URL and server-only secret. The existing Firestore composite index is committed but not deployed.
 - Direct book, combo and unit-bundle checkout resolves prices and eligible book IDs from existing Firestore records; client-supplied prices and entitlement IDs are ignored. Purchase records preserve legacy `isCombo`, `bookIds`, `isUnitBundle`, `unitBookIds`, `stream`, `semester` and `subject` entitlement fields.
 - Library browser exposes direct book purchase buttons and server-derived combo/unit-bundle offers.
 - Result-alert registration/status integration with existing Firestore collections.
@@ -45,7 +45,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 - Automatic refund issuance/reversal and refund-related access revocation are intentionally not implemented; the owner has not approved eligibility, timelines or access policy. Manual refund completion can only be recorded after an operator processes it outside this app.
 - Failed-payment reservation cleanup is implemented: the signed Razorpay payment.failed webhook re-fetches the payment and order payments, releases coupon/credit reservations transactionally only when the failed state is confirmed and every payment listed for the order is failed, and records an idempotent paymentFailureEffects entry. There is deliberately no timeout-only release for orders with no provider-confirmed terminal payment state.
-- Payment reconciliation requires deployment configuration, a Firestore composite index if requested, and scheduled invocation.
+- Payment reconciliation still requires deployment approval, repository variable PDUSU_APP_URL, matching PAYMENT_RECONCILIATION_SECRET values in GitHub and the deployed server, Razorpay server credentials, Razorpay webhook subscription to payment.captured and payment.failed, and live index verification. The scheduled workflow is committed but does not run against production until merged to the default branch and configured.
 - Telegram notification delivery/consent flow, result source discovery and notification monitoring/dead-letter review UI.
 - Full university notices, timetable, community and helpdesk modules.
 - Complete responsive QA, accessibility pass, live Firestore rules/index verification, compatibility review against any still-running legacy browser clients, and backup/restore drill.
@@ -54,6 +54,6 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 - Existing production Firebase data and rules have not been changed.
 - No new Firebase project or Storage bucket has been created.
-- No new Cloudflare Worker or Vercel production deployment has been created.
+- No new Cloudflare Worker or Vercel production deployment has been created. The payment reconciliation schedule is code-only until the PR is merged and its repository/server configuration is supplied.
 - The existing worker and Vercel environment variables must be reconnected to the V2 deployment when deployment is approved. The notification retry endpoint needs its own scheduled invocation using the same server-only `RESULT_CRON_SECRET`; no production cron has been changed.
 - Do not run migrations, delete legacy collections, rotate existing secrets or change production rules without explicit approval.
