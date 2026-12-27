@@ -41,19 +41,23 @@ test("legacy collection names are preserved without a second database", async ()
   }
 });
 
-test("public library endpoint does not expose secure video URLs or unpublished entries", async () => {
+test("public library endpoint exposes only validated YouTube links and published entries", async () => {
   const route = await source("apps/web/src/app/api/library/books/route.ts");
   assert.match(route, /published !== false/);
   assert.match(route, /archived !== true/);
-  assert.doesNotMatch(route, /"youtubeUrl"/);
-  assert.match(route, /hasVideo: Boolean\(source\.youtubeUrl\)/);
+  assert.match(route, /youtubeUrl/);
+  assert.match(route, /youtube-nocookie\.com/);
+  assert.match(route, /parsed\.protocol === "https:"/);
+  assert.match(route, /hasVideo: Boolean\(youtubeUrl\)/);
+  assert.doesNotMatch(route, /driveUrl|bookAssets/);
 });
 
-test("worker boundary documents host allowlisting and header authentication", async () => {
+test("worker boundary documents reuse of the existing service and header authentication", async () => {
   const worker = await source("apps/result-worker/README.md");
-  assert.match(worker, /official university result hosts/);
-  assert.match(worker, /header-only service authentication/i);
-  assert.match(worker, /CAPTCHA handling manual/i);
+  assert.match(worker, /already-deployed legacy result worker/i);
+  assert.match(worker, /x-worker-secret/);
+  assert.match(worker, /manual admin handling/i);
+  assert.match(worker, /Do not create or deploy a replacement worker/i);
 });
 
 test("result-alert registration is authenticated, rate-limited and bound to an account", async () => {
