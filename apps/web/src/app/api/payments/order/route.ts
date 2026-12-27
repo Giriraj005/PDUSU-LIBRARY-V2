@@ -240,7 +240,7 @@ export async function POST(request: Request) {
       const usedCount = Math.max(0, Number(coupon.usedCount) || 0);
       const reservedCount = Math.max(0, Number(coupon.reservedCount) || 0);
       const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
-      if (coupon.active === false || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
+      if (coupon.active !== true || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
           (maxUses > 0 && usedCount + reservedCount >= maxUses) || (coupon.oneUsePerUser === true && usedBy.includes(token.uid))) {
         throw new OrderInputError("Coupon is invalid, expired or its usage limit has been reached.", 409);
       }
@@ -298,7 +298,7 @@ export async function POST(request: Request) {
         const reservedCount = Math.max(0, Number(coupon.reservedCount) || 0);
         const usedCount = Math.max(0, Number(coupon.usedCount) || 0);
         const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
-        if (coupon.active === false || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
+        if (coupon.active !== true || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
             (maxUses > 0 && usedCount + reservedCount >= maxUses) ||
             (coupon.oneUsePerUser === true && (usedBy.includes(token.uid) || userReservationSnap?.exists))) {
           throw new OrderInputError("Coupon usage limit was reached. Please retry without this coupon.", 409);
