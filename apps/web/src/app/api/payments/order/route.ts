@@ -139,12 +139,13 @@ async function resolveItem(db: Firestore, body: Record<string, unknown>): Promis
       book.category !== "YT";
   });
   if (itemType === "combo") {
-    const comboSnapshot = await db.collection("combos")
-      .where("stream", "==", stream).where("semester", "==", semester).limit(1).get();
-    if (comboSnapshot.empty || !active(comboSnapshot.docs[0].data())) {
-      throw new OrderInputError("This course and semester combo is not available.", 404);
-    }
-    const combo = comboSnapshot.docs[0].data();
+    const comboSnapshot = await db.collection("combos").limit(300).get();
+    const comboDoc = comboSnapshot.docs.find((doc) => {
+      const data = doc.data();
+      return String(data.stream || "") === stream && String(data.semester || "") === semester && active(data);
+    });
+    if (!comboDoc) throw new OrderInputError("This course and semester combo is not available.", 404);
+    const combo = comboDoc.data();
     const bookIds = books.map((doc) => doc.id);
     if (!bookIds.length) throw new OrderInputError("No published resources are available in this combo.", 409);
     const mediumLabel = medium || "Hindi";
