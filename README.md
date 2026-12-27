@@ -20,10 +20,12 @@ Never paste secrets into chat or commit them.
 
 ## Result-alert operations (when deployment is approved)
 - The existing queue processor is `POST /api/result-alerts/process`.
-- Failed WhatsApp result notifications are retried by `POST /api/result-alerts/notifications/process`.
+- Result queue processing uses `POST /api/result-alerts/process`; WhatsApp and Telegram delivery is centralized in `POST /api/result-alerts/notifications/process`.
 - Both endpoints require the `x-cron-secret` header (or `Authorization: Bearer ...`) matching the server-only `RESULT_CRON_SECRET`.
-- Configure a separate scheduled invocation for the notification retry endpoint; do not expose either endpoint publicly or place the secret in a URL.
-- The retry worker checks recorded WhatsApp consent, uses bounded retries and dead-letter status, and reclaims expired delivery leases.
+- The committed 10-minute GitHub Actions workflow invokes both endpoints after the PR is merged to the default branch and `PDUSU_APP_URL` / `RESULT_CRON_SECRET` are configured. It safely skips when configuration is absent.
+- WhatsApp delivery requires the student's WhatsApp consent. Telegram group notices require separate Telegram consent and contain only a generic course/result update, never a student's name, roll number, phone number or marks.
+- Both channels use transactional leases, bounded retries, backoff and dead-letter status. Admins can monitor queue health, pause/resume automatic checks and manually retry eligible failed work at `/admin/result-alerts`.
+- Result form options reuse the legacy-synced `result_form_options/active_nep_form` record only after official HTTPS host validation, with a static allowlisted fallback. Student-supplied URLs are never fetched.
 
 ## Workspace
 - `apps/web`: unified Next.js student/admin app and server APIs.
