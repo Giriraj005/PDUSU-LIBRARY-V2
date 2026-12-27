@@ -189,17 +189,116 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "You already have access to this item." }, { status: 409 });
     }
 
+    // Legacy policy: coupons apply to subject/compulsory packages only.
+    // A coupon and referral code cannot be combined. Referral credits are
+    // accepted only for package checkout, matching the original checkout.
+    const packagePurchase = item.purchaseType === "subjectPackage" || item.purchaseType === "compulsoryPackage";
+    const couponId = packagePurchase ? clean(body.couponId, 150) : "";
+    const referralCodeInput = packagePurchase ? clean(body.referralCode, 80).toUpperCase().replace(/\\s+/g, "") : "";
+    const requestedCredits = packagePurchase ? Math.max(0, Math.floor(Number(body.creditsUsed) || 0)) : 0;
+    let couponDiscount = 0;
+    let couponCode: string | null = null;
+    let referrerUid: string | null = null;
+    let acceptedReferralCode: string | null = null;
+    let referralDiscount = 0;
+    let creditsUsed = 0;
+
+    if (couponId) {
+      if (!validId(couponId)) throw new OrderInputError("Invalid coupon.", 400);
+      const couponSnap = await db.collection("coupons").doc(couponId).get();
+      if (!couponSnap.exists) throw new OrderInputError("Coupon is invalid or expired.", 409);
+      const coupon = couponSnap.data() || {};
+      const expiry = coupon.expiresAt?.toDate?.() ?? (coupon.expiresAt ? new Date(coupon.expiresAt as string) : null);
+      const maxUses = Math.max(0, Number(coupon.maxUses) || 0);
+      const usedCount = Math.max(0, Number(coupon.usedCount) || 0);
+      const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
+      if (coupon.active === false || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
+          (maxUses > 0 && usedCount >= maxUses) || (coupon.oneUsePerUser === true && usedBy.includes(token.uid))) {
+        throw new OrderInputError("Coupon is invalid, expired or its usage limit has been reached.", 409);
+      }
+      const value = Math.max(0, Number(coupon.discountValue) || 0);
+      if (value <= 0) throw new OrderInputError("Coupon discount is not configured.", 409);
+      couponDiscount = coupon.discountType === "percent" ? Math.round(item.realPrice * value / 100) : Math.round(value);
+      couponDiscount = Math.max(0, Math.min(couponDiscount, item.realPrice - 1));
+      couponCode = clean(coupon.code, 80) || couponId;
+    }
+
+    let finalAmount = item.realPrice - couponDiscount;
+    if (!couponDiscount && referralCodeInput) {
+      const referrerQuery = await db.collection("users").where("referralCode", "==", referralCodeInput).limit(1).get();
+      if (!referrerQuery.empty && referrerQuery.docs[0].id !== token.uid) {
+        referrerUid = referrerQuery.docs[0].id;
+        acceptedReferralCode = referralCodeInput;
+        referralDiscount = Math.min(10, Math.max(0, finalAmount - 1));
+        finalAmount -= referralDiscount;
+      }
+    }
+
+    if (requestedCredits > 0) {
+      const buyerSnap = await db.collection("users").doc(token.uid).get();
+      const buyer = buyerSnap.exists ? buyerSnap.data() || {} : {};
+      const availableCredits = Math.max(0, Number(buyer.referralCredits) || 0);
+      creditsUsed = Math.min(requestedCredits, availableCredits, Math.max(0, finalAmount - 1));
+      finalAmount -= creditsUsed;
+    }
+    finalAmount = Math.max(1, Math.round(finalAmount));
+    const amountPaisa = finalAmount * 100;
+
     const { client, keyId } = getRazorpay();
-    const amountPaisa = Math.round(item.realPrice * 100);
     const order = await client.orders.create({
       amount: amountPaisa, currency: "INR",
       receipt: ("pdusu_" + token.uid.slice(0, 8) + "_" + Date.now()).slice(0, 40),
       notes: { userId: token.uid, bookId: item.bookId, purchaseType: item.purchaseType }
     });
-    await db.collection("paymentOrders").doc(order.id).create({
-      razorpayOrderId: order.id, userId: token.uid, userEmail: token.email || "",
-      ...item, finalAmount: item.realPrice, finalAmountPaisa: amountPaisa,
-      currency: "INR", status: "created", createdAt: new Date(), updatedAt: new Date()
+
+    const orderRef = db.collection("paymentOrders").doc(order.id);
+    const couponRef = couponId ? db.collection("coupons").doc(couponId) : null;
+    const buyerRef = db.collection("users").doc(token.uid);
+    const reservationRef = db.collection("couponReservations").doc(order.id);
+    const buyerCreditReservationRef = db.collection("paymentCreditReservations").doc(order.id);
+    await db.runTransaction(async (tx) => {
+      const couponSnap = couponRef ? await tx.get(couponRef) : null;
+      const buyerSnap = creditsUsed > 0 ? await tx.get(buyerRef) : null;
+      const userReservationRef = couponId ? db.collection("couponUserReservations").doc(couponId + "_" + token.uid) : null;
+      const userReservationSnap = userReservationRef ? await tx.get(userReservationRef) : null;
+
+      if (couponSnap?.exists) {
+        const coupon = couponSnap.data() || {};
+        const expiry = coupon.expiresAt?.toDate?.() ?? (coupon.expiresAt ? new Date(coupon.expiresAt as string) : null);
+        const maxUses = Math.max(0, Number(coupon.maxUses) || 0);
+        const reservedCount = Math.max(0, Number(coupon.reservedCount) || 0);
+        const usedCount = Math.max(0, Number(coupon.usedCount) || 0);
+        const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
+        if (coupon.active === false || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
+            (maxUses > 0 && usedCount + reservedCount >= maxUses) ||
+            (coupon.oneUsePerUser === true && (usedBy.includes(token.uid) || userReservationSnap?.exists))) {
+          throw new OrderInputError("Coupon usage limit was reached. Please retry without this coupon.", 409);
+        }
+        tx.update(couponRef!, { reservedCount: reservedCount + 1, updatedAt: new Date() });
+        tx.create(reservationRef, { orderId: order.id, couponId, userId: token.uid, status: "reserved", createdAt: new Date() });
+        if (userReservationRef) tx.create(userReservationRef, { orderId: order.id, couponId, userId: token.uid, createdAt: new Date() });
+      } else if (couponId) {
+        throw new OrderInputError("Coupon no longer exists.", 409);
+      }
+
+      if (creditsUsed > 0) {
+        if (!buyerSnap?.exists) throw new OrderInputError("Referral credit balance changed. Please retry.", 409);
+        const buyer = buyerSnap.data() || {};
+        const available = Math.max(0, Number(buyer.referralCredits) || 0);
+        const reserved = Math.max(0, Number(buyer.referralCreditsReserved) || 0);
+        if (available - reserved < creditsUsed) throw new OrderInputError("Referral credit balance changed. Please retry.", 409);
+        tx.update(buyerRef, { referralCreditsReserved: reserved + creditsUsed });
+        tx.create(buyerCreditReservationRef, { orderId: order.id, userId: token.uid, amount: creditsUsed, status: "reserved", createdAt: new Date() });
+      }
+
+      tx.create(orderRef, {
+        razorpayOrderId: order.id, userId: token.uid, userEmail: token.email || "",
+        ...item, realPrice: item.realPrice, finalAmount, finalAmountPaisa: amountPaisa,
+        couponId: couponId || null, couponCode, couponDiscount,
+        referrerUid, referralCode: acceptedReferralCode, referralDiscount,
+        creditsUsed, currency: "INR", status: "created",
+        createdAt: new Date(), updatedAt: new Date()
+      });
     });
     return NextResponse.json({
       success: true, orderId: order.id, amount: amountPaisa, currency: "INR",
