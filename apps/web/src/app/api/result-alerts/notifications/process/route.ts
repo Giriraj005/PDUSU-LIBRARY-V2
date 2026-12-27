@@ -166,7 +166,7 @@ async function deliverChannel(input: {
 export async function POST(request: Request) {
   const expected = process.env.RESULT_CRON_SECRET || process.env.CRON_SECRET || "";
   const supplied = request.headers.get("x-cron-secret") ||
-    request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || "";
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
   if (!expected || !secretMatches(supplied, expected)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
