@@ -4,6 +4,7 @@ import { requireAdmin, AuthorizationError } from "@/lib/auth/require-admin";
 import { AuthenticationError } from "@/lib/auth/verify-id-token";
 import { adminDb } from "@/lib/firebase/admin";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
+import { getResultOptions } from "@/modules/result-alerts/options";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,10 +31,11 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const db = adminDb();
-    const [queueSnapshot, outputSnapshot, sourceSnapshot] = await Promise.all([
+    const [queueSnapshot, outputSnapshot, sourceSnapshot, resultOptions] = await Promise.all([
       db.collection(LEGACY_COLLECTIONS.resultQueue).orderBy("updatedAt", "desc").limit(250).get(),
       db.collection(LEGACY_COLLECTIONS.resultOutputs).orderBy("updatedAt", "desc").limit(250).get(),
-      db.collection(LEGACY_COLLECTIONS.resultSources).doc("pdusu_main").get()
+      db.collection(LEGACY_COLLECTIONS.resultSources).doc("pdusu_main").get(),
+      getResultOptions()
     ]);
 
     const queueCounts: Record<string, number> = {};
@@ -80,12 +82,18 @@ export async function GET(request: Request) {
     const deadLetters = notifications.filter((item) =>
       item.whatsapp.status === "dead_letter" || item.telegram.status === "dead_letter"
     );
+    const approvedSources = Array.from(new Map(resultOptions.map((option) => [option.formKey, {
+      formKey: option.formKey,
+      formUrl: option.formUrl,
+      source: option.source
+    }])).values());
 
     return NextResponse.json({
       success: true,
       source: {
         automaticCheckingPaused: sourceSnapshot.exists && sourceSnapshot.data()?.automaticCheckingPaused === true,
-        updatedAt: sourceSnapshot.exists ? iso(sourceSnapshot.data()?.updatedAt) : null
+        updatedAt: sourceSnapshot.exists ? iso(sourceSnapshot.data()?.updatedAt) : null,
+        approvedSources
       },
       queueCounts,
       notificationCounts,
