@@ -163,7 +163,7 @@ async function resolveItem(db: Firestore, body: Record<string, unknown>): Promis
     const unitBooks = books.filter((doc) => {
       const book = doc.data();
       const unit = clean(book.unitNumber, 20).toLowerCase();
-      return (clean(book.subject || book.title, 120) === subject) && unit && unit !== "all";
+      return book.hasSecureAsset === true && (clean(book.subject || book.title, 120) === subject) && unit && unit !== "all";
     });
     if (unitBooks.length < 2) throw new OrderInputError("At least two published unit resources are required for this bundle.", 409);
     const unitBookIds = unitBooks.map((doc) => doc.id);
