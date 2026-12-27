@@ -87,9 +87,10 @@ async function deliverChannel(input: {
   outputId: string;
   queue: Record<string, unknown>;
   registration: Record<string, unknown>;
+  output: Record<string, unknown>;
   channel: Channel;
 }): Promise<string> {
-  const { db, outputRef, outputId, queue, registration, channel } = input;
+  const { db, outputRef, queue, registration, output, channel } = input;
   const field = fields(channel);
   const consented = channel === "whatsapp"
     ? registration.consentWhatsAppResult === true && Boolean(registration.mobile)
@@ -114,7 +115,7 @@ async function deliverChannel(input: {
         to: String(registration.mobile),
         rollNo: String(queue.rollNo || ""),
         yearPart: String(queue.yearPart || ""),
-        summary: String(input.queue.marksSummary || input.queue.resultText || "").slice(0, 1200),
+        summary: String(output.marksSummary || output.resultText || "").slice(0, 1200),
         officialUrl
       });
       sent = delivery.success;
@@ -147,15 +148,19 @@ async function deliverChannel(input: {
     updatedAt: FieldValue.serverTimestamp()
   }, { merge: true });
 
-  if (channel === "whatsapp") {
-    const registrationRef = db.collection(LEGACY_COLLECTIONS.resultRegistrations).doc(String(queue.registrationId || ""));
-    await registrationRef.set({
+  const registrationRef = db.collection(LEGACY_COLLECTIONS.resultRegistrations).doc(String(queue.registrationId || ""));
+  await registrationRef.set({
+    ...(channel === "whatsapp" ? {
       studentWhatsAppSent: sent,
       studentWhatsAppStatus: status,
-      studentWhatsAppLastError: errorMessage,
-      updatedAt: FieldValue.serverTimestamp()
-    }, { merge: true });
-  }
+      studentWhatsAppLastError: errorMessage
+    } : {
+      studentTelegramSent: sent,
+      studentTelegramStatus: status,
+      studentTelegramLastError: errorMessage
+    }),
+    updatedAt: FieldValue.serverTimestamp()
+  }, { merge: true });
   return status;
 }
 
@@ -196,7 +201,7 @@ export async function POST(request: Request) {
         const status = String(output[field.status] || "");
         if (!["failed", "pending", "sending"].includes(status)) continue;
         const result = await deliverChannel({
-          db, outputRef: outputDoc.ref, outputId, queue, registration, channel
+          db, outputRef: outputDoc.ref, queue, registration, output, channel
         });
         if (result !== "skipped") results.push({ outputId, channel, status: result });
       }
