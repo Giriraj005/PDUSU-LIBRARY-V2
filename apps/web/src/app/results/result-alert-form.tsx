@@ -100,7 +100,7 @@ export default function ResultAlertForm() {
         <label>Result type<select value={resultType} onChange={(event) => setResultType(event.target.value)}><option value="MAIN">Main result</option><option value="REVAL">Revaluation</option><option value="SUPPLEMENTARY">Supplementary</option><option value="SPECIAL">Special</option></select></label>
         <div className="consent-group">
           <label className="consent-row"><input type="checkbox" checked={consentWhatsAppResult} onChange={(event) => setConsentWhatsAppResult(event.target.checked)} required /><span>I agree to receive my result alert on the mobile number provided through WhatsApp.</span></label>
-          <label className="consent-row"><input type="checkbox" checked={consentTelegramGroup} onChange={(event) => setConsentTelegramGroup(event.target.checked)} /><span>I separately agree to receive result-related updates in the university Telegram group (optional).</span></label>
+          <label className="consent-row"><input type="checkbox" checked={consentTelegramGroup} onChange={(event) => setConsentTelegramGroup(event.target.checked)} /><span>I separately agree that a generic course-level result notice may be posted in the university Telegram group (optional). No name, roll number, phone number or marks will be shared.</span></label>
         </div>
         <p className="privacy-note">Your roll number, date of birth and contact details are used only to process this result-alert request. Status is visible only from the same signed-in account.</p>
         <button className="button button-primary full-width" type="submit" disabled={busy || options.length === 0}>{busy ? "Submitting…" : "Register for result alerts →"}</button>
