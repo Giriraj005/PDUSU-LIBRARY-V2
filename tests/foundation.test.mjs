@@ -198,6 +198,7 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   assert.match(route, /Referral code is invalid/);
   assert.match(route, /enforceOrderRateLimit/);
   assert.match(route, /purchaseCoversRequestedMedium/);
+  assert.match(route, /const medium = clean\(body\.medium, 30\) \|\| "Hindi"/);
   assert.match(route, /coupon\.oneUsePerUser === true/);
   assert.match(route, /usedCount \+ reservedCount >= maxUses/);
   assert.match(route, /couponReservations/);
