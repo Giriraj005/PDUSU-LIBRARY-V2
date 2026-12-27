@@ -241,8 +241,11 @@ test("refund requests are account-bound, paid-order-only and manual-review-only"
   assert.match(admin, /requireAdmin/);
   assert.match(admin, /approved_for_manual_processing/);
   assert.match(admin, /manual_refund_recorded/);
+  assert.match(admin, /refundRequestEvents/);
+  assert.match(admin, /transaction\.create\(eventRef/);
   assert.doesNotMatch(admin, /razorpay\.refunds|refunds\.create|purchases.*update/);
   assert.match(studentPage, /does not guarantee approval/);
   assert.match(adminPage, /No Razorpay refund is initiated/);
+  assert.match(adminPage, /Review history/);
   assert.match(dashboard, /href="\/account\/refunds"/);
 });
