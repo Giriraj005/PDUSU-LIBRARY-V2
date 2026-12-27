@@ -293,22 +293,21 @@ test("profile bootstrap assigns referral codes server-side and exposes own balan
 });
 
 
-test("failed Razorpay payments release reservations only after provider confirmation", async () => {
+test("failed Razorpay payment attempts are recorded without releasing retryable reservations", async () => {
   const webhook = await source("apps/web/src/app/api/payments/webhook/route.ts");
-  const release = await source("apps/web/src/modules/payments/release-failed.ts");
+  const recorder = await source("apps/web/src/modules/payments/record-failed-attempt.ts");
   assert.match(webhook, /event\.event === "payment\.failed"/);
   assert.match(webhook, /client\.payments\.fetch/);
-  assert.match(webhook, /client\.orders\.fetchPayments/);
-  assert.match(webhook, /failedPaymentPresent/);
-  assert.match(webhook, /activePayment/);
-  assert.match(webhook, /item\.status !== "failed"/);
-  assert.match(webhook, /releaseFailedPaymentReservations/);
-  assert.match(release, /runTransaction/);
-  assert.match(release, /paymentFailureEffects/);
-  assert.match(release, /reservedCount - 1/);
-  assert.match(release, /referralCreditsReserved/);
-  assert.match(release, /transaction\.delete/);
-  assert.match(release, /order\.status === "paid"/);
+  assert.match(webhook, /confirmedPayment\.status !== "failed"/);
+  assert.match(webhook, /recordFailedPaymentAttempt/);
+  assert.doesNotMatch(webhook, /orders\.fetchPayments|releaseFailedPaymentReservations/);
+  assert.match(recorder, /paymentFailureEvents/);
+  assert.match(recorder, /runTransaction/);
+  assert.match(recorder, /reservationsRetained: true/);
+  assert.match(recorder, /lastFailedPaymentId/);
+  assert.doesNotMatch(recorder, /couponReservations|paymentCreditReservations|transaction\.delete|reservedCount/);
+  const ledger = await source("apps/web/src/app/admin/payments/page.tsx");
+  assert.match(ledger, /Retry reservation retained/);
 });
 
 
