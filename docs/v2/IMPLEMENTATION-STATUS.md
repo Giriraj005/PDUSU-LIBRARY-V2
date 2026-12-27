@@ -8,7 +8,7 @@ V2 uses the existing Firebase project `giriraj-pareek`. It does not create a Fir
 
 The existing collections are reused, including:
 - Identity and catalogue: `users`, `books`, `bookAssets`, `subjectPackages`
-- Payments and access: `paymentOrders`, `purchases`, `coupons`, `manualAccess`, `manualPaidAccess`, `ytAccessGrants`
+- Payments and access: `paymentOrders`, `paymentFailureEvents`, `paymentEffects`, `paymentCreditReservations`, `couponReservations`, `couponUserReservations`, `purchases`, `coupons`, `refundRequests`, `refundRequestEvents`, `manualAccess`, `manualPaidAccess`, `ytAccessGrants`
 - Result alerts: `result_registrations`, `result_queue`, `result_outputs`, `result_sources`, `result_logs`
 - Notifications: `notifications`
 
