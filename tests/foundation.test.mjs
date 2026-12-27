@@ -89,7 +89,7 @@ test("result WhatsApp retries are cron-authenticated, consent-gated, leased and 
   assert.match(route, /RESULT_CRON_SECRET/);
   assert.match(route, /timingSafeEqual/);
   assert.ok(route.includes(String.raw`replace(/^Bearer\s+/i`));
-  assert.match(route, /replace\\(\\/\\^Bearer\\\\s\\+/);
+  assert.ok(route.includes(String.raw`replace(/^Bearer\\s+/i`));
   assert.match(route, /consentWhatsAppResult !== true/);
   assert.match(route, /runTransaction/);
   assert.match(route, /studentWhatsAppLeaseUntil/);
