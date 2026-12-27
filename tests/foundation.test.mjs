@@ -222,6 +222,9 @@ test("payment fulfillment atomically applies coupon usage, referral reward, cred
   assert.match(fulfill, /usedBy: FieldValue\.arrayUnion/);
   assert.match(fulfill, /referralCreditsReserved/);
   assert.match(fulfill, /creditsApplied/);
+  assert.match(fulfill, /Reserved referral credits are missing/);
+  assert.match(fulfill, /reservedForOrder !== creditsRequested/);
+  assert.match(fulfill, /reservedTotal < reservedForOrder/);
   assert.match(fulfill, /notifications/);
   assert.match(fulfill, /transaction\.create\(effectRef/);
   const contentRoute = await source("apps/web/src/app/api/library/content/route.ts");
