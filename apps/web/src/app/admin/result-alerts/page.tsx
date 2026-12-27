@@ -15,7 +15,11 @@ type NotificationItem = {
   updatedAt: string | null;
 };
 type MonitorData = {
-  source: { automaticCheckingPaused: boolean; updatedAt: string | null };
+  source: {
+    automaticCheckingPaused: boolean;
+    updatedAt: string | null;
+    approvedSources: Array<{ formKey: string; formUrl: string; source: string }>;
+  };
   queueCounts: Record<string, number>;
   notificationCounts: Record<string, number>;
   queueItems: QueueItem[];
@@ -96,6 +100,15 @@ export default function AdminResultAlertsPage() {
             </button>
           </div>
           <p>Current state: <b>{data.source.automaticCheckingPaused ? "Paused" : "Running"}</b>. Pausing affects new automatic checks; it does not cancel in-flight worker requests.</p>
+          <div className="section-intro"><h2>Approved result sources</h2></div>
+          <div className="student-links">
+            {data.source.approvedSources.map((source) => <article key={source.formKey}>
+              <span>{source.source.replace(/-/g, " ")}</span>
+              <h2>{source.formKey}</h2>
+              <p>{source.formUrl}</p>
+            </article>)}
+            {data.source.approvedSources.length === 0 && <p className="empty-state">No approved result form sources were loaded.</p>}
+          </div>
         </section>
 
         <section className="student-links">
