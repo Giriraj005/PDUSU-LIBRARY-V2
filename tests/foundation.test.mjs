@@ -191,7 +191,7 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   assert.match(route, /referralDiscount = Math\.min\(10/);
   assert.match(route, /referralCreditsReserved/);
   assert.match(route, /paymentCreditReservations/);
-  assert.match(route, /couponDiscount > 0/);
+  assert.match(route, /!couponDiscount && referralCodeInput/);
   assert.match(route, /creditsUsed/);
 });
 
