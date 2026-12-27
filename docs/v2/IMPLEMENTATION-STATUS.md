@@ -21,10 +21,11 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Public library catalogue and protected content reader, including purchase/manual grants and expiring YT password grants.
 - DNS/IP validation and redirect revalidation for outbound protected PDF requests.
 - Admin-only YT six-digit code setting, legacy hash verification/upgrade, attempt limiting and 30-minute access grants.
-- Existing subject package catalogue, server-priced Razorpay order creation, captured-payment verification, idempotent purchase creation and signed webhook handling.
+- Existing subject package catalogue and package-material collections, including PDF/HTML/existing-book assets, medium filtering, purchase/manual access checks and the one-time Detailed Notes Unit 1 demo.
+- Server-priced Razorpay order creation, captured-payment verification, idempotent purchase creation and signed webhook handling.
 - Result-alert registration/status integration with existing Firestore collections.
 - Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
-- Admin-only catalogue create/edit/archive APIs and a catalogue management screen.
+- Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
 - CI workflow runs dependency installation, TypeScript checks, tests and a production build.
 
 ## Not yet complete
