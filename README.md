@@ -27,7 +27,12 @@ Never paste secrets into chat or commit them.
 - Both channels use transactional leases, bounded retries, backoff and dead-letter status. Admins can monitor queue health, pause/resume automatic checks and manually retry eligible failed work at `/admin/result-alerts`.
 - Result form options reuse the legacy-synced `result_form_options/active_nep_form` record only after official HTTPS host validation, with a static allowlisted fallback. Student-supplied URLs are never fetched.
 
-## Student services\n- `/notices` and `/timetable` show published university updates.\n- `/community` supports moderated student questions and replies.\n- `/helpdesk` provides private student support requests; `/admin/helpdesk` is admin-only.\n- `/admin/university` manages notices and timetable entries; `/admin/community` moderates posts.\n- The PWA offline shell caches only public pages and static assets; authenticated pages and APIs are never cached.\n\n## Workspace
+## Student services\n- `/notices` and `/timetable` show published university updates.\n- `/community` supports moderated student questions and replies.\n- `/helpdesk` provides private student support requests; `/admin/helpdesk` is admin-only.\n- `/admin/university` manages notices and timetable entries; `/admin/community` moderates posts.\n- The PWA offline shell caches only public pages and static assets; authenticated pages and APIs are never cached.\n\n## Backups and release preparation
+- `npm run backup:firestore` creates an AES-256-GCM encrypted local Firestore document backup. Set `FIRESTORE_BACKUP_ENCRYPTION_KEY` locally.
+- `npm run restore:firestore -- <backup-file>` is dry-run only. Applying requires `--apply --confirm-project=<projectId>`; restore merges documents and never deletes them.
+- See `docs/v2/RELEASE-CHECKLIST.md` before any release. The backup does not include Firebase Authentication users, Supabase files or provider settings.
+
+## Workspace
 - `apps/web`: unified Next.js student/admin app and server APIs.
 - `apps/result-worker`: isolated result browser automation service.
 - `packages/shared-types`: cross-module domain contracts.

@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 async function source(path) { return readFile(new URL("../" + path, import.meta.url), "utf8"); }
 
@@ -36,4 +38,10 @@ test("Phase 6 release checklist separates preparation from production approval",
   assert.match(checklist, /backup and restore/);
   assert.match(checklist, /explicit approval/);
   assert.match(checklist, /No production environment variables were read or changed/);
+});
+
+test("backup and restore scripts pass Node syntax validation", () => {
+  for (const file of ["firestore-backup.mjs", "firestore-restore.mjs"]) {
+    execFileSync(process.execPath, ["--check", fileURLToPath(new URL("../scripts/" + file, import.meta.url))]);
+  }
 });
