@@ -1,6 +1,6 @@
 # Existing PDUSU result worker — hardened monorepo implementation
 
-This workspace contains a hardened reimplementation of the already-deployed legacy Playwright/Express Cloudflare Container service contract. It preserves the server API routes, official form mapping, result lookup flow and manual CAPTCHA lifecycle. The internal browser parser has been simplified and strengthened; it is not a byte-for-byte copy of the original fetcher, so a live portal smoke test is mandatory before any production cutover.
+This workspace reimplements the API contract of the already-deployed legacy result worker using a hardened Playwright/Express Cloudflare Container service. It preserves the server API routes, official form mapping, result lookup flow and manual CAPTCHA lifecycle. The internal browser parser has been simplified and strengthened; it is not a byte-for-byte copy of the original fetcher, so a live portal smoke test is mandatory before any production cutover.
 
 Preserve the existing Cloudflare Worker name, Durable Object class, binding, migration tag and production service until an explicitly approved cutover.
 
