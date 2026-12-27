@@ -51,28 +51,15 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Payment provider has not confirmed a failed state yet." }, { status: 409 });
       }
 
-      // Release only when every provider-listed payment for this order is failed.
-      // Any other state (including created, authorized, captured or refunded) blocks release.
-      const orderPayments = await client.orders.fetchPayments(payment.order_id);
-      const items = Array.isArray(orderPayments.items) ? orderPayments.items : [];
-      const failedPaymentPresent = items.some((item) =>
-        item.id === payment.id && item.status === "failed"
-      );
-      if (!failedPaymentPresent) {
-        return NextResponse.json({ error: "Failed payment is not yet visible in the provider order ledger." }, { status: 409 });
-      }
-      const activePayment = items.some((item) => item.status !== "failed");
-      if (activePayment) {
-        return NextResponse.json({ received: true, skipped: true, reason: "order_has_active_payment" });
-      }
-
-      const result = await releaseFailedPaymentReservations({
+      // A failed payment is an attempt-level event. Razorpay may allow retry
+      // on the same order, so coupon/credit reservations must remain held.
+      const result = await recordFailedPaymentAttempt({
         orderId: payment.order_id,
         paymentId: payment.id,
         amountPaisa: Number(confirmedPayment.amount),
         currency: String(confirmedPayment.currency || "INR")
       });
-      return NextResponse.json({ received: true, ...result });
+      return NextResponse.json({ received: true, ...result, reservationsRetained: true });
     }
 
     if (event.event !== "payment.captured") {
@@ -90,7 +77,7 @@ export async function POST(request: Request) {
     });
     return NextResponse.json({ received: true, ...result });
   } catch (error) {
-    if (error instanceof PaymentFulfillmentError || error instanceof PaymentFailureReleaseError) {
+    if (error instanceof PaymentFulfillmentError || error instanceof PaymentFailureRecordError) {
       return NextResponse.json({ error: error.message }, { status: error.status });
     }
     return NextResponse.json({ error: "Webhook processing failed." }, { status: 500 });
