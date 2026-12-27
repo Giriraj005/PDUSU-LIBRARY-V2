@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { requireAdmin, AuthorizationError } from "@/lib/auth/require-admin";
 import { adminDb } from "@/lib/firebase/admin";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
-import { callResultWorker, RESULT_FORM_URLS } from "@/modules/result-alerts/worker";
+import { callResultWorker, RESULT_FORM_URLS, guessResultFormKey } from "@/modules/result-alerts/worker";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const queueSnapshot = await queueRef.get();
     if (!queueSnapshot.exists) return NextResponse.json({ error: "Queue item not found." }, { status: 404 });
     const item = queueSnapshot.data() || {};
-    const formUrl = RESULT_FORM_URLS[String(item.formKey || "")];
+    const formUrl = RESULT_FORM_URLS[String(item.formKey || guessResultFormKey(String(item.yearPart || "")))];
     if (!formUrl || !item.rollNo || !item.yearPart) {
       return NextResponse.json({ error: "Queue item does not reference a supported official result form." }, { status: 409 });
     }
