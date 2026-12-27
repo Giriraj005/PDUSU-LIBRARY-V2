@@ -142,3 +142,19 @@ test("secure library content is token-gated and uses existing entitlement collec
   assert.match(route, /Content-Length/);
   assert.doesNotMatch(route, /request\.json/);
 });
+
+test("book, combo and unit-bundle order prices are resolved from server-owned legacy records", async () => {
+  const route = await source("apps/web/src/app/api/payments/order/route.ts");
+  const fulfill = await source("apps/web/src/modules/payments/fulfill.ts");
+  assert.match(route, /collection\(LEGACY_COLLECTIONS\.books\)/);
+  assert.match(route, /collection\("combos"\)/);
+  assert.match(route, /itemType === "book"/);
+  assert.match(route, /itemType === "combo"/);
+  assert.match(route, /itemType === "unitBundle"/);
+  assert.match(route, /const bundlePrice = Math\.max\(total - 5, unitBooks\.length \* 5\)/);
+  assert.match(route, /existingEntitlement/);
+  assert.match(fulfill, /freshOrder\.isCombo === true/);
+  assert.match(fulfill, /freshOrder\.isUnitBundle === true/);
+  assert.match(fulfill, /unitBookIds/);
+  assert.match(fulfill, /bookIds/);
+});
