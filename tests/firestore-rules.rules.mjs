@@ -128,3 +128,34 @@ test("unknown collections are denied by default", async () => {
   await assertFails(getDoc(doc(student, "unreviewedCollection", "document")));
   await assertFails(addDoc(collection(student, "unreviewedCollection"), { anything: true }));
 });
+
+
+test("administrator access uses a verified allowlisted email or server-issued admin claim", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "sessions", "session-1"), { uid: "student-1" });
+  });
+  const verifiedAdmin = env.authenticatedContext("admin-email", {
+    email: "admin@pdsu.ac.in", email_verified: true
+  }).firestore();
+  const unverifiedAdmin = env.authenticatedContext("admin-email-2", {
+    email: "admin@pdsu.ac.in", email_verified: false
+  }).firestore();
+  const claimedAdmin = env.authenticatedContext("admin-claim", { admin: true }).firestore();
+  await assertSucceeds(getDoc(doc(verifiedAdmin, "sessions", "session-1")));
+  await assertFails(getDoc(doc(unverifiedAdmin, "sessions", "session-1")));
+  await assertSucceeds(getDoc(doc(claimedAdmin, "sessions", "session-1")));
+});
+
+test("community replies cannot be created for another account or rewritten by a different owner", async () => {
+  const owner = env.authenticatedContext("student-1").firestore();
+  const other = env.authenticatedContext("student-2").firestore();
+  await assertSucceeds(setDoc(doc(owner, "communityDoubtReplies", "reply-1"), {
+    userId: "student-1", message: "Helpful answer", createdAt: new Date()
+  }));
+  await assertFails(updateDoc(doc(other, "communityDoubtReplies", "reply-1"), {
+    message: "Hijacked reply"
+  }));
+  await assertFails(setDoc(doc(other, "communityDoubtReplies", "reply-2"), {
+    userId: "student-1", message: "Spoofed owner", createdAt: new Date()
+  }));
+});
