@@ -154,6 +154,7 @@ test("book, combo and unit-bundle order prices are resolved from server-owned le
   assert.match(route, /const bundlePrice = Math\.max\(total - 5, unitBooks\.length \* 5\)/);
   assert.match(route, /existingEntitlement/);
   assert.match(route, /validPrice\(book\.price\)/);
+  assert.match(route, /book\.hasSecureAsset !== true/);
   assert.match(route, /validPrice\(combo\.price\)/);
   assert.doesNotMatch(route, /body\.price|body\.bookIds|body\.unitBookIds/);
   assert.match(fulfill, /freshOrder\.isCombo === true/);
