@@ -13,8 +13,9 @@ export async function verifyRequestIdToken(request: Request): Promise<DecodedIdT
   const authorization = request.headers.get("authorization") || "";
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match?.[1]) throw new AuthenticationError();
+  const auth = adminAuth();
   try {
-    return await adminAuth().verifyIdToken(match[1], true);
+    return await auth.verifyIdToken(match[1], true);
   } catch {
     throw new AuthenticationError("Your session is invalid or expired. Please sign in again.");
   }
