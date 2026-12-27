@@ -27,7 +27,7 @@ function parseCoupon(body: Record<string, unknown>): CouponInput | null {
   if (!/^[A-Z0-9_-]{4,40}$/.test(code) || !discountType) return null;
   if (!Number.isFinite(discountValue) || discountValue <= 0 || discountValue > (discountType === "percent" ? 100 : 100000)) return null;
   if (!Number.isInteger(maxUses) || maxUses < 0 || maxUses > 10000000) return null;
-  if (expiresAt && (!Number.isFinite(expiresAt.getTime()) || expiresAt.getTime() <= Date.now())) return null;
+  if (expiresAt && !Number.isFinite(expiresAt.getTime())) return null;
   if (typeof body.oneUsePerUser !== "boolean" || typeof body.active !== "boolean") return null;
   return { code, discountType, discountValue: Math.round(discountValue * 100) / 100, maxUses, expiresAt, oneUsePerUser: body.oneUsePerUser, active: body.active };
 }
@@ -84,6 +84,9 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => ({})) as Record<string, unknown>;
     const coupon = parseCoupon(body);
     if (!coupon) return NextResponse.json({ error: "Enter a valid unique code, discount, usage cap and expiry." }, { status: 400 });
+    if (coupon.expiresAt && coupon.expiresAt.getTime() <= Date.now()) {
+      return NextResponse.json({ error: "New coupons must expire in the future." }, { status: 400 });
+    }
     const db = adminDb();
     const ref = db.collection("coupons").doc();
     await db.runTransaction(async (transaction) => {
@@ -115,6 +118,9 @@ export async function PATCH(request: Request) {
     const coupon = parseCoupon(body);
     if (!/^[A-Za-z0-9_-]{1,150}$/.test(couponId) || !coupon) {
       return NextResponse.json({ error: "Provide a valid coupon and coupon ID." }, { status: 400 });
+    }
+    if (coupon.active && coupon.expiresAt && coupon.expiresAt.getTime() <= Date.now()) {
+      return NextResponse.json({ error: "An active coupon must expire in the future." }, { status: 400 });
     }
     const db = adminDb();
     const ref = db.collection("coupons").doc(couponId);
