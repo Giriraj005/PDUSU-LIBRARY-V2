@@ -140,7 +140,7 @@ async function resolveItem(db: Firestore, body: Record<string, unknown>): Promis
 
   const stream = clean(body.stream, 40);
   const semester = clean(body.semester, 20);
-  const medium = clean(body.medium, 30);
+  const medium = clean(body.medium, 30) || "Hindi";
   if (!stream || !semester) throw new OrderInputError("Select a course and semester.");
   if (itemType === "book") {
     const bookId = clean(body.bookId, 150);
