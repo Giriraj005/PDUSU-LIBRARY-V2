@@ -111,7 +111,7 @@ export async function POST(request: Request) {
       const formUrl = FORM_URLS[formKey];
       if (!formUrl || !item.rollNo || !item.yearPart || !item.registrationId) {
         await candidate.ref.set({
-          status: "failed_retrying",
+          status: "failed",
           lastError: "Queue record is missing a valid official form key or required fields.",
           leaseUntil: FieldValue.delete(),
           updatedAt: FieldValue.serverTimestamp()
@@ -255,7 +255,8 @@ export async function POST(request: Request) {
         await candidate.ref.set(update, { merge: true });
         results.push({ queueId: candidate.id, status: finalStatus });
       } catch (error) {
-        const finalStatus = claim.attempts >= 5 ? "not_found" : "failed_retrying";
+        // A transport/worker error is not evidence that no result exists.
+        const finalStatus = claim.attempts >= 5 ? "failed" : "failed_retrying";
         await candidate.ref.set({
           status: finalStatus,
           lastError: (error instanceof Error ? error.message : "Worker request failed.").slice(0, 500),
