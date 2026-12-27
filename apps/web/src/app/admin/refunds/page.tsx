@@ -121,7 +121,7 @@ export default function AdminRefundsPage() {
                     <input id={"refund-amount-" + item.orderId} type="number" min="0.01" max={item.amount} step="0.01" value={refundAmounts[item.orderId] ?? String(item.amount)} onChange={(event) => setRefundAmounts((prior) => ({ ...prior, [item.orderId]: event.target.value }))} />
                   </>
                 )}
-                <label htmlFor={"note-" + item.orderId}>Admin note (required)</label>
+                <label htmlFor={"note-" + item.orderId}>Admin update shown to the student (required)</label>
                 <textarea id={"note-" + item.orderId} rows={3} maxLength={1000} value={notes[item.orderId] || ""} onChange={(event) => setNotes((prior) => ({ ...prior, [item.orderId]: event.target.value }))} />
                 <button className="button button-primary" disabled={busy === item.orderId || !choices[item.orderId] || (choices[item.orderId] === "manual_refund_recorded" && (!refundIds[item.orderId] || !(Number(refundAmounts[item.orderId] ?? item.amount) > 0) || Number(refundAmounts[item.orderId] ?? item.amount) > item.amount))} onClick={() => void update(item.orderId)}>
                   {busy === item.orderId ? "Saving…" : "Save review update"}
