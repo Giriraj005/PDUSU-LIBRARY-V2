@@ -11,6 +11,7 @@ export function guessResultFormKey(yearPart: string): string {
   const value = yearPart.trim().toUpperCase();
   if (value.includes("PART") && /^(B\.A|B\.SC|B\.COM|B\.B\.A|B\.C\.A)/.test(value)) return "UG_ANNUAL";
   if (value.includes("FINAL") || value.includes("PREVIOUS")) return "PG_ANNUAL";
+  if (value.includes("CREDIT")) return "MA_CREDIT";
   if (value.includes("B.ED") || value.includes("M.ED")) return "UGBED";
   if (/^(M\.|MA |M\.A|M\.SC|M\.COM|M\.C\.A|M\.B\.A|L\.L\.M)/.test(value)) return "PG_NEP";
   return "UG_NEP";
