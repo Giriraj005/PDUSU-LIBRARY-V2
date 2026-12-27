@@ -65,6 +65,7 @@ test("release preflight validates names and URLs without revealing secret values
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: "demo-project",
     NEXT_PUBLIC_FIREBASE_APP_ID: "1:123:web:demo",
     FIREBASE_PROJECT_ID: "demo-project",
+    YT_PASSWORD_PEPPER: "test-pepper",
     FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({ project_id: "demo-project", client_email: "test@example.com", private_key: "never-print-this-private-key" }),
     ADMIN_EMAILS: "admin@example.com",
     RAZORPAY_KEY_ID: "rzp_test_demo",
