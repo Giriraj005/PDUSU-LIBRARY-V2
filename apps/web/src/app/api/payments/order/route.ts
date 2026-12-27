@@ -218,9 +218,9 @@ export async function POST(request: Request) {
     const couponCodeInput = packagePurchase ? clean(body.couponCode, 80).toUpperCase().replace(/\s+/g, "") : "";
     const referralCodeInput = packagePurchase ? clean(body.referralCode, 80).toUpperCase().replace(/\s+/g, "") : "";
     if (!couponId && couponCodeInput) {
-      const matchingCoupons = await db.collection("coupons").where("code", "==", couponCodeInput).limit(1).get();
-      if (!matchingCoupons.empty) couponId = matchingCoupons.docs[0].id;
-      else throw new OrderInputError("Coupon code is invalid or expired.", 409);
+      const matchingCoupons = await db.collection("coupons").where("code", "==", couponCodeInput).limit(2).get();
+      if (matchingCoupons.docs.length !== 1) throw new OrderInputError("Coupon code is invalid or ambiguous.", 409);
+      couponId = matchingCoupons.docs[0].id;
     }
     if (couponId && referralCodeInput) {
       throw new OrderInputError("Coupon and referral codes cannot be combined.", 400);
