@@ -1,3 +1,9 @@
+class WhatsAppDeliveryError extends Error {
+  constructor(message: string, public code: number | null, public httpStatus: number) {
+    super(message);
+  }
+}
+
 function normalizeWhatsAppNumber(value: unknown): string {
   const digits = String(value || "").replace(/\D/g, "");
   if (digits.length === 10) return "91" + digits;
@@ -19,8 +25,17 @@ async function sendMessage(payload: Record<string, unknown>) {
     body: JSON.stringify({ messaging_product: "whatsapp", ...payload }),
     signal: AbortSignal.timeout(15000)
   });
-  const data = await response.json().catch(() => ({})) as { error?: { message?: string }; messages?: Array<{ id?: string }> };
-  if (!response.ok) throw new Error(data.error?.message || "WhatsApp message delivery failed.");
+  const data = await response.json().catch(() => ({})) as {
+    error?: { message?: string; code?: number };
+    messages?: Array<{ id?: string }>;
+  };
+  if (!response.ok) {
+    throw new WhatsAppDeliveryError(
+      data.error?.message || "WhatsApp message delivery failed.",
+      typeof data.error?.code === "number" ? data.error.code : null,
+      response.status
+    );
+  }
   return data;
 }
 
@@ -53,6 +68,12 @@ export async function sendStudentResultWhatsApp(input: {
     });
     return { success: true, method: "freeform", messageId: freeform.messages?.[0]?.id || null };
   } catch (freeformError) {
+    // Only fall back when Meta explicitly rejects free-form messaging because
+    // the customer-service window has closed. Network/timeout/unknown errors
+    // are ambiguous: retrying via a template could send a duplicate message.
+    if (!(freeformError instanceof WhatsAppDeliveryError) || freeformError.code !== 131047) {
+      throw freeformError;
+    }
     const templateName = process.env.WHATSAPP_STUDENT_RESULT_TEMPLATE_NAME || "pdusu_result_status_v1";
     const languageCode = process.env.WHATSAPP_STUDENT_RESULT_TEMPLATE_LANG || "en_US";
     try {
