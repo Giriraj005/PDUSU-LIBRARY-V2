@@ -10,7 +10,7 @@ type FormState = Record<string, string | boolean>;
 const blank: FormState = {
   entityType: "book", id: "", title: "", subject: "", category: "BOOK", stream: "", semester: "",
   medium: "Hindi", price: "0", description: "", youtubeUrl: "", contentType: "none",
-  driveUrl: "", content: "", subtitle: "", programType: "UG", packageType: "subject",
+  driveUrl: "", content: "", ytPassword: "", subtitle: "", programType: "UG", packageType: "subject",
   subCourseTitle: "", active: true, published: true
 };
 
@@ -90,6 +90,7 @@ export default function CatalogueManager() {
         contentType: String(asset.contentType || source.contentType || "none"),
         driveUrl: String(asset.driveUrl || ""),
         content: String(asset.content || ""),
+        ytPassword: "",
         subtitle: String(source.subtitle || ""),
         programType: String(source.programType || "UG"),
         packageType: String(source.packageType || "subject"),
@@ -109,6 +110,20 @@ export default function CatalogueManager() {
       const entityType = String(form.entityType);
       const payload = { ...form, entityType, price: Number(form.price || 0) };
       const data = await request(form.id ? "PATCH" : "POST", payload);
+      const savedId = form.id || String(data.id || "");
+      if (entityType === "book" && String(form.category) === "YT" && String(form.ytPassword || "").trim()) {
+        const user = firebaseAuth().currentUser;
+        if (!user) throw new Error("Administrator session expired.");
+        const token = await user.getIdToken();
+        const response = await fetch("/api/library/yt-password/set", {
+          method: "POST",
+          headers: { authorization: "Bearer " + token, "content-type": "application/json" },
+          body: JSON.stringify({ bookId: savedId, password: String(form.ytPassword).trim() }),
+          cache: "no-store"
+        });
+        const result = await response.json().catch(() => ({})) as { error?: string; success?: boolean };
+        if (!response.ok || !result.success) throw new Error(result.error || "Resource saved, but the video access code could not be saved.");
+      }
       setMessage(form.id ? "Catalogue item updated." : "Catalogue item created in the existing Firestore database.");
       reset();
       await load();
@@ -156,6 +171,7 @@ export default function CatalogueManager() {
               <label>Protected content type<select value={String(form.contentType)} onChange={(event) => setField("contentType", event.target.value)}><option value="none">No protected content</option><option value="pdf">Google Drive PDF</option><option value="html">HTML notes</option></select></label>
               {form.contentType === "pdf" && <label>Google Drive PDF URL<input value={String(form.driveUrl)} onChange={(event) => setField("driveUrl", event.target.value)} placeholder="https://drive.google.com/file/d/…" required /></label>}
               {form.contentType === "html" && <label>HTML notes<textarea rows={8} value={String(form.content)} onChange={(event) => setField("content", event.target.value)} required /></label>}
+              {form.category === "YT" && form.contentType === "pdf" && <label>Six-digit PDF access code (leave blank to keep the current code)<input inputMode="numeric" value={String(form.ytPassword)} onChange={(event) => setField("ytPassword", event.target.value.replace(/\\D/g, "").slice(0, 6))} maxLength={6} /></label>}
             </>
           ) : (
             <>
