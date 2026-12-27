@@ -387,6 +387,8 @@ test("student consent changes requeue only unsent result notifications and are r
   const form = await source("apps/web/src/app/results/result-alert-form.tsx");
   const delivery = await source("apps/web/src/app/api/result-alerts/notifications/process/route.ts");
   assert.match(register, /consentWhatsAppResult && !mobile/);
+  assert.doesNotMatch(register, /if \(!consentWhatsAppResult\)/);
+  assert.match(register, /if \(consentWhatsAppResult && !mobile\)/);
   assert.doesNotMatch(form, /consentWhatsAppResult[^\\n]*required/);
   assert.match(register, /transaction\.get\(outputRef\)/);
   assert.match(register, /studentWhatsAppStatus = "pending"/);
