@@ -8,6 +8,7 @@ type RefundRequest = {
   orderId: string; userId: string; userEmail: string; title: string; amount: number;
   currency: string; paymentId: string; reason: string; status: string; adminNote: string;
   createdAt: string | null;
+  events: Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; createdAt: string | null }>;
 };
 const money = (amount: number, currency: string) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: currency || "INR", maximumFractionDigits: 2
@@ -81,7 +82,19 @@ export default function AdminRefundsPage() {
             <p>{item.userEmail || item.userId} · {money(item.amount, item.currency)}</p>
             <p><small>Order: {item.orderId} · Payment: {item.paymentId}</small></p>
             <p><strong>Student reason:</strong> {item.reason}</p>
-            {item.adminNote && <p><strong>Previous note:</strong> {item.adminNote}</p>}
+            {item.adminNote && <p><strong>Latest admin note:</strong> {item.adminNote}</p>}
+            {item.events?.length > 0 && (
+              <div>
+                <strong>Review history</strong>
+                <ul>
+                  {item.events.map((event, index) => (
+                    <li key={item.orderId + "-event-" + index}>
+                      {event.previousStatus.replace(/_/g, " ")} → {event.status.replace(/_/g, " ")} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "time unavailable"} · {event.adminNote}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {(nextStatuses[item.status] || []).length > 0 && (
               <div>
                 <label htmlFor={"status-" + item.orderId}>Next status</label>
