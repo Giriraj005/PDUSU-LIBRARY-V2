@@ -184,6 +184,7 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   const route = await source("apps/web/src/app/api/payments/order/route.ts");
   assert.match(route, /couponDiscount/);
   assert.match(route, /couponCodeInput/);
+  assert.match(route, /coupon.active !== true/);
   assert.match(route, /enforceOrderRateLimit/);
   assert.match(route, /coupon\.oneUsePerUser === true/);
   assert.match(route, /usedCount \+ reservedCount >= maxUses/);
