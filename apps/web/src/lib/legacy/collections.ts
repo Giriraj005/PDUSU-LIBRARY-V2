@@ -22,7 +22,8 @@ export const LEGACY_COLLECTIONS = {
   resultQueue: "result_queue",
   resultOutputs: "result_outputs",
   resultSources: "result_sources",
-  resultLogs: "result_logs"
+  resultLogs: "result_logs",
+  apiAttemptLimits: "apiAttemptLimits"
 } as const;
 
 export type LegacyCollectionName =
