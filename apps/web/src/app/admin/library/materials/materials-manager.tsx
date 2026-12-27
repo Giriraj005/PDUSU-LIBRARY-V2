@@ -5,7 +5,7 @@ import { onAuthStateChanged } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase/client";
 
 type PackageItem = { id: string; title: string; packageType?: string };
-type MaterialItem = { id: string; title?: string; materialSection?: string; unit?: string; medium?: string; contentType?: string; compulsoryCategory?: string; published?: boolean; sortOrder?: number; asset?: Record<string, unknown> };
+type MaterialItem = { id: string; title?: string; materialSection?: string; unit?: string; medium?: string; contentType?: string; compulsoryCategory?: string; active?: boolean; published?: boolean; sortOrder?: number; asset?: Record<string, unknown> };
 type FormState = Record<string, string | boolean>;
 const blank: FormState = {
   id: "", title: "", materialSection: "detailed_notes", unit: "unit_1", medium: "Hindi",
