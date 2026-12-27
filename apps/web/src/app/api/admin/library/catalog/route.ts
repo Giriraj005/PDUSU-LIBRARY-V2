@@ -69,6 +69,7 @@ function bookFields(body: Record<string, unknown>) {
       description: text(body.description, 1200),
       youtubeUrl,
       hasSecureAsset: contentType !== "none",
+      ...(category !== "YT" || contentType === "none" ? { hasYtPassword: false } : {}),
       active: body.active !== false,
       published: body.published !== false,
       archived: false,
@@ -78,6 +79,7 @@ function bookFields(body: Record<string, unknown>) {
       contentType,
       content: html || FieldValue.delete(),
       driveUrl: source || FieldValue.delete(),
+      storageUrl: FieldValue.delete(),
       ...(contentType === "none" || category !== "YT" ? {
         ytPasswordHmac: FieldValue.delete(),
         ytPasswordHash: FieldValue.delete(),
