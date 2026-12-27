@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { OFFICIAL_FORMS, resolveOfficialFormUrl, isAllowedBrowserRequest, validateWorkerPayload, safeEqual } from "../security.js";
 
 test("only exact allowlisted official result forms are accepted", () => {
@@ -53,4 +55,20 @@ test("worker authentication is header-only and the existing singleton Durable Ob
   assert.equal(pkg.dependencies["playwright"], "1.63.0");
   assert.equal(pkg.dependencies["express"], "4.21.2");
   assert.equal("@cloudflare/containers" in pkg.dependencies, false);
+});
+
+test("all Cloudflare worker and browser-fetcher JavaScript files pass syntax validation", () => {
+  for (const file of ["../server.js", "../resultFetcher.js", "../src/index.js"]) {
+    execFileSync(process.execPath, ["--check", fileURLToPath(new URL(file, import.meta.url))]);
+  }
+});
+
+test("result classification retains dialog, CAPTCHA, table and marks extraction signals", async () => {
+  const fetcher = await readFile(new URL("../resultFetcher.js", import.meta.url), "utf8");
+  assert.match(fetcher, /detectCaptchaError/);
+  assert.match(fetcher, /detectNotFound/);
+  assert.match(fetcher, /locator\("table"\)/);
+  assert.match(fetcher, /extractUsefulLines/);
+  assert.match(fetcher, /captcha_rejected/);
+  assert.match(fetcher, /session\.attempts/);
 });
