@@ -197,7 +197,8 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   assert.match(route, /referralDiscount = Math\.min\(10/);
   assert.match(route, /referralCreditsReserved/);
   assert.match(route, /paymentCreditReservations/);
-  assert.match(route, /!couponDiscount && referralCodeInput/);
+  assert.match(route, /if \(referralCodeInput\)/);
+  assert.match(route, /referralDiscount < 1/);
   assert.match(route, /creditsUsed/);
   const checkoutUi = await source("apps/web/src/app/packages/package-purchase-button.tsx");
   assert.match(checkoutUi, /Coupon code/);
