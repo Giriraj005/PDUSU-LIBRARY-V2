@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { verifyRequestIdToken } from "@/lib/auth/verify-id-token";
 import { adminDb } from "@/lib/firebase/admin";
+import type { Firestore } from "firebase-admin/firestore";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
 
 export const runtime = "nodejs";
@@ -65,7 +66,7 @@ function mediumMatches(book: Record<string, unknown>, medium: string): boolean {
     return normalized === "both" || normalized === "hindi+english" || value === medium;
   });
 }
-async function existingEntitlement(db: FirebaseFirestore.Firestore, uid: string, item: ItemData): Promise<boolean> {
+async function existingEntitlement(db: Firestore, uid: string, item: ItemData): Promise<boolean> {
   const snapshot = await db.collection(LEGACY_COLLECTIONS.purchases).where("userId", "==", uid).limit(500).get();
   return snapshot.docs.some((doc) => {
     const purchase = doc.data();
