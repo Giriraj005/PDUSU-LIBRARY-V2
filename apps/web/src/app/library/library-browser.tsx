@@ -65,7 +65,7 @@ export default function LibraryBrowser() {
             <div className="library-meta">{[book.stream || (book.streams || []).join(" / "), book.semester ? "Semester " + book.semester : "", book.medium || (book.mediums || []).join(" / "), book.unitNumber ? "Unit " + book.unitNumber : ""].filter(Boolean).join(" · ")}</div>
             <div className="library-flags">{book.hasSecureAsset && <span>Protected content</span>}{book.hasVideo && <span>Video available</span>}{book.hasYtPassword && <span>Access code required</span>}</div>
             {book.youtubeUrl && <a className="book-access-button" href={book.youtubeUrl} target="_blank" rel="noopener noreferrer">Watch class video ↗</a>}
-            <BookAccessButton bookId={book.id} requiresCode={book.category === "YT" && book.hasYtPassword === true} />
+            {book.hasSecureAsset && <BookAccessButton bookId={book.id} requiresCode={book.category === "YT" && book.hasYtPassword === true} />}
           </article>
         ))}
       </section>
