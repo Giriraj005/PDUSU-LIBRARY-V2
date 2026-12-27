@@ -157,6 +157,12 @@ test("book, combo and unit-bundle order prices are resolved from server-owned le
   assert.match(route, /validPrice\(book\.price\)/);
   assert.match(route, /book\.hasSecureAsset !== true/);
   assert.match(route, /validPrice\(combo\.price\)/);
+  assert.match(route, /book\.hasSecureAsset === true/);
+  const offers = await source("apps/web/src/app/api/library/offers/route.ts");
+  assert.match(offers, /doc\.data\(\)\.hasSecureAsset === true/);
+  const contentRoute = await source("apps/web/src/app/api/library/content/route.ts");
+  assert.match(contentRoute, /Array\.isArray\(purchase\.bookIds\)/);
+  assert.match(contentRoute, /purchase\.bookIds\.map\(String\)\.includes\(bookId\)/);
   assert.doesNotMatch(route, /body\.price|body\.bookIds|body\.unitBookIds/);
   assert.match(fulfill, /freshOrder\.isCombo === true/);
   assert.match(fulfill, /freshOrder\.isUnitBundle === true/);
