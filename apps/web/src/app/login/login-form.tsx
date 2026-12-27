@@ -1,0 +1,104 @@
+"use client";
+
+import { useState } from "react";
+import {
+  createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
+  updateProfile
+} from "firebase/auth";
+import { firebaseAuth } from "@/lib/firebase/client";
+
+type Mode = "signin" | "signup";
+
+export default function LoginForm() {
+  const [mode, setMode] = useState<Mode>("signin");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  async function bootstrapProfile(user: { getIdToken: () => Promise<string> }) {
+    const idToken = await user.getIdToken();
+    const response = await fetch("/api/profile/bootstrap", {
+      method: "POST",
+      headers: { authorization: "Bearer " + idToken, "content-type": "application/json" },
+      body: JSON.stringify({ displayName: name.trim() })
+    });
+    if (!response.ok) {
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      throw new Error(result.error || "Signed in, but profile setup did not finish.");
+    }
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setMessage("");
+    try {
+      const auth = firebaseAuth();
+      let credential;
+      if (mode === "signup") {
+        credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        if (name.trim()) await updateProfile(credential.user, { displayName: name.trim() });
+      } else {
+        credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      }
+      await bootstrapProfile(credential.user);
+      window.location.assign("/dashboard");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to continue. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetPassword() {
+    if (!email.trim()) {
+      setMessage("Enter your email address first.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      await sendPasswordResetEmail(firebaseAuth(), email.trim());
+      setMessage("Password reset email sent. Check your inbox.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not send the reset email.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="auth-card">
+      <div className="auth-tabs" role="tablist" aria-label="Account access">
+        <button type="button" className={mode === "signin" ? "active" : ""} onClick={() => setMode("signin")}>Sign in</button>
+        <button type="button" className={mode === "signup" ? "active" : ""} onClick={() => setMode("signup")}>Create account</button>
+      </div>
+      <form onSubmit={submit}>
+        {mode === "signup" && (
+          <label>
+            Full name
+            <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
+          </label>
+        )}
+        <label>
+          Email address
+          <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        </label>
+        <label>
+          Password
+          <input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
+        </label>
+        <button className="button button-primary full-width" type="submit" disabled={busy}>
+          {busy ? "Please wait…" : mode === "signin" ? "Sign in securely" : "Create student account"}
+        </button>
+      </form>
+      {mode === "signin" && <button className="text-button" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
+      {message && <p className="form-message" role="status">{message}</p>}
+      <p className="fine-print">Your account uses the existing PDUSU Firebase sign-in system.</p>
+    </section>
+  );
+}

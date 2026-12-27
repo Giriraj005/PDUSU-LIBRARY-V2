@@ -1,0 +1,24 @@
+import { NextResponse } from "next/server";
+import { verifyRequestIdToken } from "@/lib/auth/verify-id-token";
+import { adminDb } from "@/lib/firebase/admin";
+import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
+
+export const runtime = "nodejs";
+
+export async function GET(request: Request) {
+  try {
+    const token = await verifyRequestIdToken(request);
+    const snapshot = await adminDb().collection(LEGACY_COLLECTIONS.users).doc(token.uid).get();
+    const profile = snapshot.exists ? snapshot.data() || {} : {};
+    return NextResponse.json({
+      uid: token.uid,
+      email: token.email || null,
+      displayName: typeof profile.displayName === "string" ? profile.displayName : null,
+      emailVerified: token.email_verified === true,
+      isAdmin: token.admin === true || token.role === "admin" || token.role === "superadmin"
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Authentication failed.";
+    return NextResponse.json({ error: message }, { status: 401 });
+  }
+}
