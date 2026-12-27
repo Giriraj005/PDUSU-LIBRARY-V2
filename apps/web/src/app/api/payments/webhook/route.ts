@@ -56,7 +56,7 @@ export async function POST(request: Request) {
       const orderPayments = await client.orders.fetchPayments(payment.order_id);
       const items = Array.isArray(orderPayments.items) ? orderPayments.items : [];
       const activePayment = items.some((item) =>
-        item.status === "authorized" || item.status === "captured"
+        !["failed", "refunded"].includes(String(item.status || ""))
       );
       if (activePayment) {
         return NextResponse.json({ received: true, skipped: true, reason: "order_has_active_payment" });
