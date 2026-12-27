@@ -262,6 +262,7 @@ test("refund requests are account-bound, paid-order-only and manual-review-only"
   assert.match(student, /verifyRequestIdToken/);
   assert.match(student, /order.userId !== token.uid/);
   assert.match(student, /order.status !== "paid"/);
+  assert.match(student, /Boolean\(doc.data\(\).razorpayPaymentId\)/);
   assert.match(student, /transaction.create\(requestRef/);
   assert.match(student, /transaction.create\(eventRef/);
   assert.match(student, /actorRole: "student"/);
