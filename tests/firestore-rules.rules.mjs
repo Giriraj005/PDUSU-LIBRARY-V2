@@ -203,3 +203,16 @@ test("referral code ownership records are not directly accessible to students", 
   await assertFails(getDoc(doc(student, "referralCodes", "AB12CD34EF")));
   await assertSucceeds(getDoc(doc(admin, "referralCodes", "AB12CD34EF")));
 });
+
+
+test("payment failure idempotency records are administrator-only", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "paymentFailureEffects", "payment-1"), {
+      orderId: "order-1", paymentId: "payment-1"
+    });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  const admin = env.authenticatedContext("admin-1", { admin: true }).firestore();
+  await assertFails(getDoc(doc(student, "paymentFailureEffects", "payment-1")));
+  await assertSucceeds(getDoc(doc(admin, "paymentFailureEffects", "payment-1")));
+});
