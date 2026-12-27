@@ -32,7 +32,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - A separate cron-authenticated WhatsApp notification retry worker with consent rechecks, transactional leases, bounded attempts and backoff; delivery failures are not treated as proof that a result is missing.
 - Separate cron-protected WhatsApp retry endpoint with consent re-checks, transactional delivery leases, expired-lease recovery, capped attempts, exponential backoff and dead-letter state.
 - WhatsApp template fallback is restricted to Meta's explicit 24-hour customer-service-window error; ambiguous network/time-out failures are not followed by a second send attempt.
-- Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
+- Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.- Admin-only read-only payment ledger showing the latest 100 orders, buyer, payment status, amounts, discounts, credits and Razorpay references; no refund or access mutation controls are exposed.
 - CI workflow runs dependency installation, TypeScript checks, tests and a production build. Release readiness requires all checks to pass on the latest `develop` head; latest branch CI results must be checked before release; earlier retry-worker commits exposed failing unit/security assertions, which were subsequently corrected.
 
 ## Not yet complete
