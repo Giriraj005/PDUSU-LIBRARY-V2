@@ -12,7 +12,7 @@ const PUBLIC_BOOK_FIELDS = [
   "description", "hasSecureAsset", "hasYtPassword"
 ] as const;
 
-function publicBook(id: string, source: FirebaseFirestore.DocumentData) {
+function publicBook(id: string, source: DocumentData) {
   const safe: Record<string, unknown> = { id };
   for (const field of PUBLIC_BOOK_FIELDS) {
     const value = source[field];
