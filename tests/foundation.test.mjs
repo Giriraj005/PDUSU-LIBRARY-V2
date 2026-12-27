@@ -249,3 +249,20 @@ test("refund requests are account-bound, paid-order-only and manual-review-only"
   assert.match(adminPage, /Review history/);
   assert.match(dashboard, /href="\/account\/refunds"/);
 });
+
+
+test("profile bootstrap assigns referral codes server-side and exposes own balance only", async () => {
+  const bootstrap = await source("apps/web/src/app/api/profile/bootstrap/route.ts");
+  const me = await source("apps/web/src/app/api/me/route.ts");
+  const admin = await source("apps/web/src/lib/auth/require-admin.ts");
+  assert.match(bootstrap, /verifyRequestIdToken/);
+  assert.match(bootstrap, /randomBytes/);
+  assert.match(bootstrap, /LEGACY_COLLECTIONS\.referralCodes/);
+  assert.match(bootstrap, /transaction\.create\(codeRef/);
+  assert.match(bootstrap, /where\("referralCode", "==", code\)/);
+  assert.doesNotMatch(bootstrap, /body\.referralCode/);
+  assert.match(me, /referralCode:/);
+  assert.match(me, /referralCredits:/);
+  assert.match(me, /hasAdminAccess\(token\)/);
+  assert.match(admin, /export function hasAdminAccess/);
+});
