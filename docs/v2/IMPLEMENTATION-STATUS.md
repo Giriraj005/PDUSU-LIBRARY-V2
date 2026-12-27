@@ -31,10 +31,12 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Direct book, combo and unit-bundle checkout resolves prices and eligible book IDs from existing Firestore records; client-supplied prices and entitlement IDs are ignored. Purchase records preserve legacy `isCombo`, `bookIds`, `isUnitBundle`, `unitBookIds`, `stream`, `semester` and `subject` entitlement fields.
 - Library browser exposes direct book purchase buttons and server-derived combo/unit-bundle offers.
 - Result-alert registration/status integration with existing Firestore collections.
-- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
-- A separate cron-authenticated WhatsApp notification retry worker with consent rechecks, transactional leases, bounded attempts and backoff; delivery failures are not treated as proof that a result is missing.
-- Separate cron-protected WhatsApp retry endpoint with consent re-checks, transactional delivery leases, expired-lease recovery, capped attempts, exponential backoff and dead-letter state.
+- Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and consent-aware notification enqueueing. Result processing no longer sends WhatsApp inline; all student notifications pass through the retry worker.
+- WhatsApp and Telegram notification retry worker with per-channel transactional leases, consent rechecks, expired-lease recovery, capped attempts, backoff and dead-letter state. Telegram group notices contain only a generic course/result update and official portal link; they never include student names, roll numbers, phone numbers or marks.
 - WhatsApp template fallback is restricted to Meta's explicit 24-hour customer-service-window error; ambiguous network/time-out failures are not followed by a second send attempt.
+- Admin result-alert operations dashboard with queue and notification snapshots, approved form-source visibility, automatic-check pause/resume, dead-letter review and manual retry actions. Manual retries re-check the student's channel consent and require a confirmed result for notification delivery.
+- Result form discovery reuses the legacy-synced `result_form_options/active_nep_form` document only after HTTPS official-host validation, with a static allowlisted fallback catalog. Student-supplied URLs are never used as fetch targets.
+- A 10-minute GitHub Actions workflow invokes result queue processing and notification delivery using the server-only `RESULT_CRON_SECRET` header. It is code-only and skips safely until the deployment URL and secret are configured.
 - Admin-only catalogue and package-material create/edit/archive APIs and management screens, including legacy course metadata and YT code management.
 - Admin-only coupon management API and screen for create/edit/activate/deactivate; usage counts, reserved counts and used-by records remain server-controlled, and max-use caps cannot be reduced below existing commitments.
 - Admin-only read-only payment ledger showing the latest 100 orders, buyer, payment status, amounts, discounts, credits and Razorpay references, plus a read-only view of outstanding coupon/referral-credit reservations; no reservation-release or access mutation controls are exposed.
@@ -48,8 +50,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 - Automatic refund issuance/reversal and refund-related access revocation are intentionally not implemented; the owner has not approved eligibility, timelines or access policy. Manual refund completion can only be recorded after an operator processes it outside this app.
 - Payment reconciliation still requires deployment approval, repository variable PDUSU_APP_URL, matching PAYMENT_RECONCILIATION_SECRET values in GitHub and the deployed server, Razorpay server credentials, Razorpay webhook subscription to payment.captured and payment.failed, and live index verification. The scheduled workflow is committed but does not run against production until merged to the default branch and configured.
-- Telegram notification delivery/consent flow, result source discovery and notification monitoring/dead-letter review UI.
-- Full university notices, timetable, community and helpdesk modules.
+- Porting and hardening the existing Cloudflare result-worker source into this repository is still pending; V2 currently calls the existing deployed worker. Full university notices, timetable, community and helpdesk modules also remain pending.
 - Complete responsive QA, accessibility pass, live Firestore rules/index verification, compatibility review against any still-running legacy browser clients, and backup/restore drill.
 
 ## Operational boundaries
@@ -57,5 +58,5 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Existing production Firebase data and rules have not been changed.
 - No new Firebase project or Storage bucket has been created.
 - No new Cloudflare Worker or Vercel production deployment has been created. The payment reconciliation schedule is code-only until the PR is merged and its repository/server configuration is supplied.
-- The existing worker and Vercel environment variables must be reconnected to the V2 deployment when deployment is approved. The notification retry endpoint needs its own scheduled invocation using the same server-only `RESULT_CRON_SECRET`; no production cron has been changed.
+- The existing worker and Vercel environment variables must be reconnected to the V2 deployment when deployment is approved. The committed result-alert schedule calls both queue and notification endpoints, but remains inactive until merged to the default branch and configured with `PDUSU_APP_URL` and `RESULT_CRON_SECRET`; no production cron has been changed.
 - Do not run migrations, delete legacy collections, rotate existing secrets or change production rules without explicit approval.
