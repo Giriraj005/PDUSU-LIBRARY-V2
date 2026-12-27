@@ -208,3 +208,17 @@ test("payment fulfillment atomically applies coupon usage, referral reward, cred
   assert.match(fulfill, /notifications/);
   assert.match(fulfill, /transaction\.create\(effectRef/);
 });
+
+test("admin payment ledger is read-only, server-authorized and does not expose provider secrets", async () => {
+  const route = await source("apps/web/src/app/api/admin/payments/route.ts");
+  const page = await source("apps/web/src/app/admin/payments/page.tsx");
+  const consolePage = await source("apps/web/src/app/admin/admin-console.tsx");
+  assert.match(route, /requireAdmin/);
+  assert.match(route, /orderBy\("createdAt", "desc"\)/);
+  assert.match(route, /limit\(100\)/);
+  assert.match(route, /Cache-Control.*no-store/);
+  assert.doesNotMatch(route, /RAZORPAY_KEY_SECRET|FIREBASE_SERVICE_ACCOUNT/);
+  assert.doesNotMatch(route, /export async function POST|refunds\.create|transaction\.update/);
+  assert.match(page, /read-only view/i);
+  assert.match(consolePage, /href="\/admin\/payments"/);
+});
