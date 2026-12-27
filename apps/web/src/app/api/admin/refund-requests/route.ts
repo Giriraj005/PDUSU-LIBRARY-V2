@@ -33,6 +33,8 @@ export async function GET(request: Request) {
         status: String(event.status || ""),
         adminNote: String(event.adminNote || ""),
         reviewedBy: String(event.reviewedBy || ""),
+        razorpayRefundId: String(event.razorpayRefundId || ""),
+        manualRefundAmount: Number(event.manualRefundAmount || 0),
         createdAt: iso(event.createdAt)
       });
       eventsByOrder.set(orderId, entries);
