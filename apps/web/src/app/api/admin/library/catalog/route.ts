@@ -126,6 +126,25 @@ export async function GET(request: Request) {
   try {
     await requireAdmin(request);
     const db = adminDb();
+    const url = new URL(request.url);
+    const bookId = text(url.searchParams.get("bookId"), 150);
+    const packageId = text(url.searchParams.get("packageId"), 150);
+    if (bookId) {
+      const ref = db.collection(LEGACY_COLLECTIONS.books).doc(bookId);
+      const [bookSnapshot, assetSnapshot] = await Promise.all([
+        ref.get(),
+        db.collection(LEGACY_COLLECTIONS.bookAssets).doc(bookId).get()
+      ]);
+      if (!bookSnapshot.exists) throw new InputError("Resource not found.", 404);
+      return NextResponse.json({
+        book: { id: bookSnapshot.id, ...bookSnapshot.data(), ...(assetSnapshot.exists ? { asset: assetSnapshot.data() } : {}) }
+      }, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (packageId) {
+      const snapshot = await db.collection(LEGACY_COLLECTIONS.subjectPackages).doc(packageId).get();
+      if (!snapshot.exists) throw new InputError("Package not found.", 404);
+      return NextResponse.json({ package: { id: snapshot.id, ...snapshot.data() } }, { headers: { "Cache-Control": "no-store" } });
+    }
     const [books, packages] = await Promise.all([
       db.collection(LEGACY_COLLECTIONS.books).limit(500).get(),
       db.collection(LEGACY_COLLECTIONS.subjectPackages).limit(500).get()
