@@ -116,7 +116,7 @@ export async function POST(request: Request) {
           leaseUntil: FieldValue.delete(),
           updatedAt: FieldValue.serverTimestamp()
         }, { merge: true });
-        results.push({ queueId: candidate.id, status: "failed_retrying" });
+        results.push({ queueId: candidate.id, status: "failed" });
         continue;
       }
 
