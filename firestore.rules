@@ -384,6 +384,15 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    match /refundRequests/{orderId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /refundRequestEvents/{eventId} {
+      allow read, write: if isAdmin();
+    }
+
     match /couponReservations/{reservationId} {
       allow read, write: if isAdmin();
     }
