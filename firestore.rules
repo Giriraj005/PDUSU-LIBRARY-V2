@@ -42,9 +42,9 @@ service cloud.firestore {
 
     function ownsByUserIdOrUid(data) {
       return signedIn() &&
-        ((data.userId is string && data.userId == request.auth.uid) ||
-         (data.uid is string && data.uid == request.auth.uid) ||
-         (data.ownerUid is string && data.ownerUid == request.auth.uid));
+        ((data.get('userId', null) is string && data.get('userId', null) == request.auth.uid) ||
+         (data.get('uid', null) is string && data.get('uid', null) == request.auth.uid) ||
+         (data.get('ownerUid', null) is string && data.get('ownerUid', null) == request.auth.uid));
     }
 
     function safePublicCommunityData(data) {
@@ -68,8 +68,8 @@ service cloud.firestore {
           request.resource.data.email == request.auth.token.email);
       allow update: if isAdmin() || (
         isSelf(uid) &&
-        request.resource.data.uid == resource.data.uid &&
-        request.resource.data.email == resource.data.email &&
+        request.resource.data.get('uid', null) == resource.data.get('uid', null) &&
+        request.resource.data.get('email', null) == resource.data.get('email', null) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'name', 'displayName', 'photoURL', 'defaultStream',
           'defaultSem', 'defaultMedium', 'profileUpdatedAt',
@@ -85,8 +85,8 @@ service cloud.firestore {
 
     match /books/{bookId} {
       allow read: if isAdmin() || (
-        resource.data.published == true &&
-        resource.data.archived != true &&
+        resource.data.get('published', false) == true &&
+        resource.data.get('archived', false) != true &&
         safeBookMetadata(resource.data)
       );
       allow create, update, delete: if isAdmin();
@@ -115,17 +115,17 @@ service cloud.firestore {
     }
 
     match /combos/{comboId} {
-      allow read: if isAdmin() || (resource.data.active != false && resource.data.archived != true);
+      allow read: if isAdmin() || (resource.data.get('active', true) != false && resource.data.get('archived', false) != true);
       allow create, update, delete: if isAdmin();
     }
 
     match /coreSubjects/{subjectId} {
-      allow read: if isAdmin() || resource.data.active != false;
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow create, update, delete: if isAdmin();
     }
 
     match /subjectPackages/{packageId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.archived != true);
+      allow read: if isAdmin() || (signedIn() && resource.data.get('archived', false) != true);
       allow create, update, delete: if isAdmin();
     }
 
@@ -222,12 +222,12 @@ service cloud.firestore {
     }
 
     match /notifications/{notificationId} {
-      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow read: if isAdmin() || (signedIn() && resource.data.get('userId', null) == request.auth.uid);
       allow create, delete: if isAdmin();
       allow update: if isAdmin() || (
         signedIn() &&
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.userId == resource.data.userId &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']) &&
         request.resource.data.read is bool &&
         (!('readAt' in request.resource.data) || request.resource.data.readAt == null ||
@@ -236,12 +236,12 @@ service cloud.firestore {
     }
 
     match /notices/{noticeId} {
-      allow read: if isAdmin() || resource.data.published == true || resource.data.status == 'published';
+      allow read: if isAdmin() || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published';
       allow write: if isAdmin();
     }
 
     match /universityNotices/{noticeId} {
-      allow read: if isAdmin() || resource.data.published == true || resource.data.status == 'published';
+      allow read: if isAdmin() || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published';
       allow write: if isAdmin();
     }
 
@@ -259,7 +259,7 @@ service cloud.firestore {
     match /doubts/{doubtId} {
       allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
       allow create: if signedIn() &&
-        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
         request.resource.data.question is string &&
         request.resource.data.question.size() >= 5 &&
         request.resource.data.question.size() <= 2000 &&
@@ -269,8 +269,8 @@ service cloud.firestore {
         ]);
       allow update: if isAdmin() || (
         signedIn() &&
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.userId == resource.data.userId &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'studentReply', 'updatedAt'
         ]) &&
@@ -284,11 +284,11 @@ service cloud.firestore {
       allow read: if isAdmin() ||
         ownsByUserIdOrUid(resource.data) ||
         (
-          (resource.data.published == true || resource.data.status == 'published') &&
+          (resource.data.get('published', false) == true || resource.data.get('status', '') == 'published') &&
           safePublicCommunityData(resource.data)
         );
       allow create: if signedIn() &&
-        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
         request.resource.data.question is string &&
         request.resource.data.question.size() >= 5 &&
         request.resource.data.question.size() <= 2000 &&
@@ -300,8 +300,8 @@ service cloud.firestore {
           (request.resource.data.title is string && request.resource.data.title.size() <= 160));
       allow update: if isAdmin() || (
         signedIn() &&
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.userId == resource.data.userId &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'title', 'question', 'subject', 'stream', 'semester', 'medium', 'updatedAt'
         ]) &&
@@ -315,15 +315,15 @@ service cloud.firestore {
     match /communityDoubtReplies/{replyId} {
       allow read: if isAdmin() || ownsByUserIdOrUid(resource.data) || safePublicCommunityData(resource.data);
       allow create: if signedIn() &&
-        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
         request.resource.data.message is string &&
         request.resource.data.message.size() >= 1 &&
         request.resource.data.message.size() <= 2000 &&
         request.resource.data.keys().hasOnly(['userId', 'message', 'createdAt', 'updatedAt']);
       allow update: if isAdmin() || (
         signedIn() &&
-        resource.data.userId == request.auth.uid &&
-        request.resource.data.userId == resource.data.userId &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['message', 'updatedAt']) &&
         request.resource.data.message is string &&
         request.resource.data.message.size() >= 1 &&
@@ -335,14 +335,14 @@ service cloud.firestore {
     match /referralTransactions/{transactionId} {
       allow read: if isAdmin() ||
         (signedIn() && (
-          resource.data.referrerUid == request.auth.uid ||
-          resource.data.buyerUid == request.auth.uid
+          resource.data.get('referrerUid', null) == request.auth.uid ||
+          resource.data.get('buyerUid', null) == request.auth.uid
         ));
       allow write: if isAdmin();
     }
 
     match /chatbotQueries/{queryId} {
-      allow read: if isAdmin() || resource.data.active != false;
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
@@ -352,22 +352,22 @@ service cloud.firestore {
     }
 
     match /examTimetables/{timetableId} {
-      allow read: if isAdmin() || resource.data.active != false;
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
     match /examTimetable/{timetableId} {
-      allow read: if isAdmin() || resource.data.active != false;
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
     match /examTimetableHtml/{timetableId} {
-      allow read: if isAdmin() || resource.data.active != false;
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
     match /subjectPacks/{packId} {
-      allow read: if isAdmin() || resource.data.active != false;
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
