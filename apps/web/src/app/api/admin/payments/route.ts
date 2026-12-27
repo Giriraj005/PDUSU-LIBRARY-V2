@@ -41,7 +41,7 @@ export async function GET(request: Request) {
         creditsUsed: Number(data.creditsUsed || 0),
         couponCode: String(data.couponCode || ""),
         referralCode: String(data.referralCode || ""),
-        razorpayPaymentId: String(data.razorpayPaymentId || ""),
+        razorpayPaymentId: String(data.razorpayPaymentId || data.razorpayFailedPaymentId || ""),
         purchaseId: String(data.purchaseId || ""),
         createdAt: iso(data.createdAt),
         paidAt: iso(data.paidAt)
