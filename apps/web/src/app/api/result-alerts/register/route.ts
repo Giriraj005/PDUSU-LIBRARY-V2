@@ -81,6 +81,7 @@ export async function POST(request: Request) {
     const registrationRef = registrations.doc();
     const queueId = normalizeKey([rollNo, yearPart, resultType, process.env.TARGET_RESULT_YEAR || "2025-26"].join("_"));
     const queueRef = db.collection(LEGACY_COLLECTIONS.resultQueue).doc(queueId);
+    const outputRef = db.collection(LEGACY_COLLECTIONS.resultOutputs).doc(queueId);
     const rateRef = db.collection(LEGACY_COLLECTIONS.apiAttemptLimits).doc("result-alert-" + token.uid);
     const duplicateQuery = registrations.where("rollNo", "==", rollNo).limit(30);
 
@@ -88,10 +89,11 @@ export async function POST(request: Request) {
     let updated = false;
     let responseStatus = "waiting";
     await db.runTransaction(async (transaction) => {
-      const [rateSnapshot, duplicateSnapshot, queueSnapshot] = await Promise.all([
+      const [rateSnapshot, duplicateSnapshot, queueSnapshot, outputSnapshot] = await Promise.all([
         transaction.get(rateRef),
         transaction.get(duplicateQuery),
-        transaction.get(queueRef)
+        transaction.get(queueRef),
+        transaction.get(outputRef)
       ]);
 
       const rate = rateSnapshot.exists ? rateSnapshot.data() || {} : {};
@@ -165,6 +167,40 @@ export async function POST(request: Request) {
       responseStatus = alreadyFound ? "result_found" : String(prior.status || preservedStatus);
       if (!queueSnapshot.exists) queuePayload.createdAt = now;
       transaction.set(queueRef, queuePayload, { merge: true });
+
+      // If a student changes consent after a result was already found, queue
+      // newly consented channels again and stop any channel they opted out of.
+      if (alreadyFound && outputSnapshot.exists) {
+        const output = outputSnapshot.data() || {};
+        const deliveryUpdate: Record<string, unknown> = {};
+        if (output.studentWhatsAppSent !== true) {
+          if (consentWhatsAppResult && mobile && output.studentWhatsAppStatus === "not_consented") {
+            deliveryUpdate.studentWhatsAppStatus = "pending";
+            deliveryUpdate.studentWhatsAppAttempts = 0;
+            deliveryUpdate.studentWhatsAppNextAttemptAt = FieldValue.delete();
+            deliveryUpdate.studentWhatsAppLeaseUntil = FieldValue.delete();
+          } else if ((!consentWhatsAppResult || !mobile) && output.studentWhatsAppStatus !== "not_consented") {
+            deliveryUpdate.studentWhatsAppStatus = "not_consented";
+            deliveryUpdate.studentWhatsAppLeaseUntil = FieldValue.delete();
+          }
+        }
+        if (output.studentTelegramSent !== true) {
+          if (consentTelegramGroup && output.studentTelegramStatus === "not_consented") {
+            deliveryUpdate.studentTelegramStatus = "pending";
+            deliveryUpdate.studentTelegramAttempts = 0;
+            deliveryUpdate.studentTelegramNextAttemptAt = FieldValue.delete();
+            deliveryUpdate.studentTelegramLeaseUntil = FieldValue.delete();
+          } else if (!consentTelegramGroup && output.studentTelegramStatus !== "not_consented") {
+            deliveryUpdate.studentTelegramStatus = "not_consented";
+            deliveryUpdate.studentTelegramLeaseUntil = FieldValue.delete();
+          }
+        }
+        if (Object.keys(deliveryUpdate).length) {
+          deliveryUpdate.updatedAt = now;
+          transaction.set(outputRef, deliveryUpdate, { merge: true });
+        }
+      }
+
       transaction.set(rateRef, {
         windowStart: withinWindow ? rate.windowStart : now,
         count: count + 1,
