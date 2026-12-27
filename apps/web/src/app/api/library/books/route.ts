@@ -13,7 +13,14 @@ const PUBLIC_BOOK_FIELDS = [
 ] as const;
 
 function publicBook(id: string, source: DocumentData) {
-  const safe: Record<string, unknown> = { id, hasVideo: Boolean(source.youtubeUrl) };
+  let youtubeUrl = "";
+  try {
+    const parsed = new URL(String(source.youtubeUrl || ""));
+    if (parsed.protocol === "https:" && ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"].includes(parsed.hostname.toLowerCase())) {
+      youtubeUrl = parsed.toString();
+    }
+  } catch { /* ignore invalid legacy URLs */ }
+  const safe: Record<string, unknown> = { id, hasVideo: Boolean(youtubeUrl), ...(youtubeUrl ? { youtubeUrl } : {}) };
   for (const field of PUBLIC_BOOK_FIELDS) {
     const value = source[field];
     if (value !== undefined && value !== null) safe[field] = value;
