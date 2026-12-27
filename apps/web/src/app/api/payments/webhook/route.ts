@@ -48,7 +48,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Failed payment does not match the webhook order." }, { status: 400 });
       }
       if (confirmedPayment.status !== "failed") {
-        return NextResponse.json({ error: "Payment provider has not confirmed a failed state yet." }, { status: 409 });
+        // Webhook delivery can lag behind a retry or late authorisation/capture.
+        // A stale failed event is acknowledged; the captured event/reconciler
+        // handles successful payment fulfillment.
+        return NextResponse.json({ received: true, ignored: true, reason: "payment_state_advanced" });
       }
 
       // A failed payment is an attempt-level event. Razorpay may allow retry
