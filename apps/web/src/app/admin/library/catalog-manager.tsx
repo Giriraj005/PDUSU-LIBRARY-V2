@@ -11,7 +11,7 @@ const blank: FormState = {
   entityType: "book", id: "", title: "", subject: "", category: "BOOK", stream: "", semester: "",
   medium: "Hindi", price: "0", description: "", youtubeUrl: "", contentType: "none",
   driveUrl: "", content: "", ytPassword: "", subtitle: "", programType: "UG", packageType: "subject",
-  subCourseTitle: "", active: true, published: true
+  courseId: "", subCourseId: "", subCourseTitle: "", sortOrder: "0", bannerImageUrl: "", active: true, published: true
 };
 
 export default function CatalogueManager() {
@@ -94,7 +94,11 @@ export default function CatalogueManager() {
         subtitle: String(source.subtitle || ""),
         programType: String(source.programType || "UG"),
         packageType: String(source.packageType || "subject"),
+        courseId: String(source.courseId || ""),
+        subCourseId: String(source.subCourseId || ""),
         subCourseTitle: String(source.subCourseTitle || ""),
+        sortOrder: String(source.sortOrder || "0"),
+        bannerImageUrl: String(source.bannerImageUrl || ""),
         active: source.active !== false,
         published: source.published !== false
       });
@@ -184,7 +188,13 @@ export default function CatalogueManager() {
                 <label>Medium<input value={String(form.medium)} onChange={(event) => setField("medium", event.target.value)} maxLength={30} /></label>
                 <label>Price (₹)<input type="number" min="0" max="100000" step="0.01" value={String(form.price)} onChange={(event) => setField("price", event.target.value)} required /></label>
               </div>
-              <label>PG sub-course title<input value={String(form.subCourseTitle)} onChange={(event) => setField("subCourseTitle", event.target.value)} maxLength={120} /></label>
+              <div className="form-two-col">
+                <label>Course ID<input value={String(form.courseId)} onChange={(event) => setField("courseId", event.target.value)} maxLength={120} /></label>
+                <label>Sub-course ID<input value={String(form.subCourseId)} onChange={(event) => setField("subCourseId", event.target.value)} maxLength={120} /></label>
+                <label>PG sub-course title<input value={String(form.subCourseTitle)} onChange={(event) => setField("subCourseTitle", event.target.value)} maxLength={120} /></label>
+                <label>Sort order<input type="number" min="0" max="1000000" value={String(form.sortOrder)} onChange={(event) => setField("sortOrder", event.target.value)} /></label>
+              </div>
+              <label>Existing Supabase banner image URL<input value={String(form.bannerImageUrl)} onChange={(event) => setField("bannerImageUrl", event.target.value)} placeholder="https://…supabase.co/storage/v1/object/public/…" /></label>
             </>
           )}
           <label>Description<textarea rows={3} value={String(form.description)} onChange={(event) => setField("description", event.target.value)} maxLength={1200} /></label>
