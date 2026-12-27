@@ -49,6 +49,31 @@ async function claimDelivery(
   });
 }
 
+function approvedOfficialResultUrl(value: string): string {
+  const parsed = new URL(value);
+  const allowedPaths = new Set([
+    "/nep_result.aspx",
+    "/pg_nep_result.aspx",
+    "/ugresult.aspx",
+    "/pg_result.aspx",
+    "/ugbedresult.aspx",
+    "/masemesterresult_credit.aspx"
+  ]);
+  if (
+    parsed.protocol !== "https:" ||
+    parsed.hostname !== "result26.shekhauniexam.in" ||
+    parsed.port ||
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash ||
+    !allowedPaths.has(parsed.pathname.toLowerCase())
+  ) {
+    throw new Error("Stored result portal URL is not approved.");
+  }
+  return parsed.toString();
+}
+
 function retryDelayMs(attempt: number): number {
   return [5, 15, 60, 360][Math.min(Math.max(attempt - 1, 0), 3)] * 60 * 1000;
 }
@@ -56,7 +81,7 @@ function retryDelayMs(attempt: number): number {
 export async function POST(request: Request) {
   const expected = process.env.RESULT_CRON_SECRET || process.env.CRON_SECRET || "";
   const supplied = request.headers.get("x-cron-secret") ||
-    request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "") || "";
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") || "";
   if (!expected || !secretMatches(supplied, expected)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
@@ -100,9 +125,7 @@ export async function POST(request: Request) {
       let errorMessage = "";
       let method = String(output.studentWhatsAppMethod || "");
       try {
-        const formUrl = String(output.officialUrl || queue.formUrl || "");
-        const allowedHost = new URL(formUrl).hostname;
-        if (allowedHost !== "result26.shekhauniexam.in") throw new Error("Stored result portal URL is not approved.");
+        const formUrl = approvedOfficialResultUrl(String(output.officialUrl || queue.formUrl || ""));
         const delivery = await sendStudentResultWhatsApp({
           to: String(registration.mobile),
           rollNo: String(queue.rollNo || output.rollNo || ""),
