@@ -6,7 +6,7 @@ const REQUIRED = [
   "NEXT_PUBLIC_FIREBASE_PROJECT_ID", "NEXT_PUBLIC_FIREBASE_APP_ID", "FIREBASE_PROJECT_ID",
   "YT_PASSWORD_PEPPER", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET", "PAYMENT_RECONCILIATION_SECRET",
   "CONTENT_ORIGIN", "CONTENT_SIGNING_SECRET",
-  "RESULT_WORKER_URL", "RESULT_WORKER_SECRET", "RESULT_CRON_SECRET", "RESULT_OFFICIAL_HOSTS"
+  "RESULT_WORKER_URL", "RESULT_WORKER_SECRET", "RESULT_CRON_SECRET", "RESULT_OFFICIAL_HOSTS", "TARGET_RESULT_YEAR"
 ];
 
 function isHttpsUrl(value) {
@@ -35,6 +35,7 @@ export function inspectEnvironment(env = process.env) {
     errors.push("NEXT_PUBLIC_FIREBASE_PROJECT_ID must match FIREBASE_PROJECT_ID");
   }
   if (!String(env.CONTENT_ALLOWED_HOSTS || "").trim()) warnings.push("CONTENT_ALLOWED_HOSTS is empty; external PDF hosts remain unavailable until explicitly allowlisted");
+  warnings.push("Confirm TARGET_RESULT_YEAR against the official university result portal before enabling scheduled checks");
   if (env.FIREBASE_SERVICE_ACCOUNT_JSON) {
     try {
       const account = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);

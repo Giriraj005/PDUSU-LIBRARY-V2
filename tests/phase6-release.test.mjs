@@ -78,7 +78,8 @@ test("release preflight validates names and URLs without revealing secret values
     RESULT_WORKER_URL: "https://worker.example.com",
     RESULT_WORKER_SECRET: "test-worker-secret",
     RESULT_CRON_SECRET: "test-cron-secret",
-    RESULT_OFFICIAL_HOSTS: "shekhauniexam.in"
+    RESULT_OFFICIAL_HOSTS: "shekhauniexam.in",
+    TARGET_RESULT_YEAR: "2026-27"
   };
   const result = inspectEnvironment(env);
   assert.equal(result.ok, true);
