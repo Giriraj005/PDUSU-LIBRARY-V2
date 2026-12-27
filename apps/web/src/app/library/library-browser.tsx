@@ -13,7 +13,7 @@ type Book = {
   medium?: string;
   mediums?: string[];
   price?: number | string;
-  youtubeUrl?: string;
+  hasVideo?: boolean;
   unitNumber?: string | number;
   description?: string;
   hasSecureAsset?: boolean;
@@ -61,7 +61,7 @@ export default function LibraryBrowser() {
             <h2>{book.title || "Untitled resource"}</h2>
             <p>{book.subject || book.description || "University learning material"}</p>
             <div className="library-meta">{[book.stream || (book.streams || []).join(" / "), book.semester ? "Semester " + book.semester : "", book.medium || (book.mediums || []).join(" / "), book.unitNumber ? "Unit " + book.unitNumber : ""].filter(Boolean).join(" · ")}</div>
-            <div className="library-flags">{book.hasSecureAsset && <span>Protected content</span>}{book.youtubeUrl && <span>Video available</span>}{book.hasYtPassword && <span>Access code required</span>}</div>
+            <div className="library-flags">{book.hasSecureAsset && <span>Protected content</span>}{book.hasVideo && <span>Video available</span>}{book.hasYtPassword && <span>Access code required</span>}</div>
             <a className="library-open" href="/login">Sign in to access ↗</a>
           </article>
         ))}
