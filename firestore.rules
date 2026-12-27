@@ -165,6 +165,27 @@ service cloud.firestore {
 
     // Result registrations contain roll number, DOB and contact details.
     // V2 reads and writes them only through authenticated server routes.
+    match /packageDemoViews/{viewId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Legacy result-alert collections also contain student identifiers and job state.
+    match /resultAlertRegistrations/{registrationId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /resultAlertJobs/{jobId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /resultAlertLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /resultAlertSources/{sourceId} {
+      allow read, write: if isAdmin();
+    }
+
     match /result_registrations/{registrationId} {
       allow read, write: if isAdmin();
     }
