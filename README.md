@@ -33,7 +33,7 @@ Never paste secrets into chat or commit them.
 - `docs/v2`: architecture, source inventory, feature mapping, data model, security and roadmap.
 
 ## Safety
-- Firebase Storage is intentionally not used.
-- Existing Firebase project is the selected project; live configuration has not been changed.
-- No production deployment is configured or authorized.
-- Do not merge or deploy production without explicit user approval.
+- Firebase Storage is intentionally not used; existing Drive content and Supabase image storage remain the content sources.
+- The V2 Firestore rules are tested in the local Emulator but have not been deployed to the existing Firebase project. Review legacy browser-client compatibility before any live rules deployment.
+- A 15-minute payment reconciliation workflow is committed but inactive until the PR is merged to the default branch and its app URL and server-only secret are configured.
+- No production deployment, live Firebase rules/data change, PR merge, or repository deletion is performed without explicit user approval.
