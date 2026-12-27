@@ -20,7 +20,13 @@ export async function sendStudentResultTelegram(input: {
 
   const yearPart = escapeHtml(input.yearPart.slice(0, 140));
   const url = new URL(input.officialUrl);
-  if (url.protocol !== "https:" || url.hostname !== "result26.shekhauniexam.in") {
+  const allowedPaths = new Set([
+    "/nep_result.aspx", "/pg_nep_result.aspx", "/ugresult.aspx",
+    "/pg_result.aspx", "/ugbedresult.aspx", "/masemesterresult_credit.aspx"
+  ]);
+  if (url.protocol !== "https:" || url.hostname !== "result26.shekhauniexam.in" ||
+      url.port || url.username || url.password || url.search || url.hash ||
+      !allowedPaths.has(url.pathname.toLowerCase())) {
     throw new Error("Telegram result link is not an approved official portal.");
   }
 
