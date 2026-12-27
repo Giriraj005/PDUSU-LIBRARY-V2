@@ -262,3 +262,17 @@ test("helpdesk ticket records are never directly readable or writable by student
   await assertFails(setDoc(doc(student, "helpDeskQueries", "ticket-2"), { uid: "student-1", title: "Forged" }));
   await assertSucceeds(getDoc(doc(admin, "helpDeskQueries", "ticket-1")));
 });
+
+
+test("legacy catalogue collections retain their existing active-default behavior", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "combos", "legacy-active"), { title: "Legacy combo" });
+    await setDoc(doc(db, "coreSubjects", "legacy-active"), { title: "Legacy core subject" });
+    await setDoc(doc(db, "subjectPacks", "legacy-active"), { title: "Legacy subject pack" });
+  });
+  const student = env.authenticatedContext("student-1").firestore();
+  await assertSucceeds(getDoc(doc(student, "combos", "legacy-active")));
+  await assertSucceeds(getDoc(doc(student, "coreSubjects", "legacy-active")));
+  await assertSucceeds(getDoc(doc(student, "subjectPacks", "legacy-active")));
+});

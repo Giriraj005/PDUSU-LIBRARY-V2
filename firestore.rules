@@ -115,12 +115,12 @@ service cloud.firestore {
     }
 
     match /combos/{comboId} {
-      allow read: if isAdmin() || ((resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published') && resource.data.get('archived', false) != true);
+      allow read: if isAdmin() || (resource.data.get('active', true) != false && resource.data.get('archived', false) != true);
       allow create, update, delete: if isAdmin();
     }
 
     match /coreSubjects/{subjectId} {
-      allow read: if isAdmin() || (resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published');
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow create, update, delete: if isAdmin();
     }
 
@@ -342,7 +342,7 @@ service cloud.firestore {
     }
 
     match /chatbotQueries/{queryId} {
-      allow read: if isAdmin() || (resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published');
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
@@ -367,7 +367,7 @@ service cloud.firestore {
     }
 
     match /subjectPacks/{packId} {
-      allow read: if isAdmin() || (resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published');
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
       allow write: if isAdmin();
     }
 
