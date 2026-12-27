@@ -66,7 +66,6 @@ export async function POST(request: Request) {
       throw new RequestError("Enter a valid mobile number to receive WhatsApp result alerts, or leave WhatsApp consent unchecked.", 400);
     }
     if (!dateOfBirth) throw new RequestError("Enter a valid date of birth.", 400);
-    if (!consentWhatsAppResult) throw new RequestError("Please consent to receive result updates on WhatsApp.", 400);
 
     const options = await getResultOptions();
     const option = options.find((item) => item.label === selectedOption || item.value === selectedOption);
