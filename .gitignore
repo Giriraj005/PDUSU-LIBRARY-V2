@@ -11,3 +11,7 @@ coverage/
 *.tsbuildinfo
 .vercel/
 .wrangler/
+
+# Local encrypted Firestore backups contain private student/payment data
+backups/
+*.json.enc
