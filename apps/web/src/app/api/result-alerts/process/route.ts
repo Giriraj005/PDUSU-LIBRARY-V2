@@ -49,7 +49,7 @@ export async function POST(request: Request) {
     }
 
     const queue = db.collection(LEGACY_COLLECTIONS.resultQueue);
-    const pending = await queue.where("status", "in", ["pending", "failed_retrying"]).limit(3).get();
+    const pending = await queue.where("status", "in", ["pending", "failed_retrying", "checking"]).limit(10).get();
     const endpoint = workerEndpoint();
     const results: Array<{ queueId: string; status: string }> = [];
 
@@ -58,7 +58,9 @@ export async function POST(request: Request) {
         const fresh = await transaction.get(candidate.ref);
         if (!fresh.exists) return null;
         const item = fresh.data() || {};
-        if (!["pending", "failed_retrying"].includes(String(item.status))) return null;
+        const leaseUntil = item.leaseUntil?.toDate ? item.leaseUntil.toDate().getTime() : new Date(item.leaseUntil || 0).getTime();
+        if (item.status === "checking" && leaseUntil > Date.now()) return null;
+        if (!["pending", "failed_retrying", "checking"].includes(String(item.status))) return null;
         const attempts = Number(item.attempts || 0) + 1;
         transaction.set(candidate.ref, {
           status: "checking",
