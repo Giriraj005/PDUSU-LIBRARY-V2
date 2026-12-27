@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { timingSafeEqual } from "node:crypto";
 import { adminDb } from "@/lib/firebase/admin";
 import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
+import { sendStudentResultWhatsApp } from "@/modules/notifications/whatsapp";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -125,7 +126,29 @@ export async function POST(request: Request) {
 
         if (resultFound) {
           const outputId = candidate.id;
-          await db.collection(LEGACY_COLLECTIONS.resultOutputs).doc(outputId).set({
+          const outputRef = db.collection(LEGACY_COLLECTIONS.resultOutputs).doc(outputId);
+          const previousOutput = await outputRef.get();
+          const previousData = previousOutput.exists ? previousOutput.data() || {} : {};
+          let whatsappSent = previousData.studentWhatsAppSent === true;
+          let whatsappMethod = String(previousData.studentWhatsAppMethod || "");
+          let whatsappError = "";
+          if (!whatsappSent && registration.consentWhatsAppResult === true && registration.mobile) {
+            try {
+              const delivery = await sendStudentResultWhatsApp({
+                to: String(registration.mobile),
+                rollNo: String(item.rollNo),
+                yearPart: String(item.yearPart),
+                summary: String(workerResult.marksSummary || workerResult.textPreview || "").slice(0, 1200),
+                officialUrl: formUrl
+              });
+              whatsappSent = delivery.success;
+              whatsappMethod = delivery.method;
+            } catch (deliveryError) {
+              whatsappError = deliveryError instanceof Error ? deliveryError.message.slice(0, 500) : "WhatsApp delivery failed.";
+            }
+          }
+
+          await outputRef.set({
             rollNo: String(item.rollNo),
             yearPart: String(item.yearPart),
             resultType: String(item.resultType || "MAIN"),
@@ -133,13 +156,31 @@ export async function POST(request: Request) {
             marksSummary: String(workerResult.marksSummary || "").slice(0, 3500),
             officialUrl: formUrl,
             workerResultStatus: String(workerResult.resultStatus || ""),
+            studentWhatsAppSent: whatsappSent,
+            studentWhatsAppMethod: whatsappMethod,
+            studentWhatsAppLastError: whatsappError,
             fetchedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
+
+          if (registration.ownerUid) {
+            await db.collection(LEGACY_COLLECTIONS.notifications).doc("result_" + outputId).set({
+              userId: String(registration.ownerUid),
+              type: "result_found",
+              title: "Your university result is available",
+              message: "A result was detected for " + String(item.yearPart) + ". Open the official university portal to view your marksheet.",
+              officialUrl: formUrl,
+              read: false,
+              createdAt: FieldValue.serverTimestamp()
+            }, { merge: true });
+          }
+
           await db.collection(LEGACY_COLLECTIONS.resultRegistrations).doc(String(item.registrationId)).set({
             status: "result_found",
             resultFound: true,
             resultId: outputId,
+            studentWhatsAppSent: whatsappSent,
+            studentWhatsAppLastError: whatsappError,
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
         } else {
