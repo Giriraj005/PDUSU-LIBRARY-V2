@@ -26,7 +26,7 @@ test("community public responses omit account identifiers and private questions 
   assert.doesNotMatch(route, /ownerUid:|email:|phone:|rollNo:/);
   assert.match(replies, /question\.exists/);
   assert.match(replies, /data\.published === true/);
-  assert.match(replies, /reply\.status === "published"/);
+  assert.match(replies, /data\.status === "published"/);
 });
 
 test("helpdesk reads are owner-scoped and admin updates require server-side authorization", async () => {
