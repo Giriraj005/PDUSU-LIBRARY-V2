@@ -19,5 +19,11 @@ jobs:
         run: npm run typecheck
       - name: Unit and security tests
         run: npm test
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Firestore security rules emulator tests
+        run: npx --yes firebase-tools@14.22.0 emulators:exec --only firestore --project demo-pdusu-library-v2 "npm run test:rules"
       - name: Production build
         run: npm run build
