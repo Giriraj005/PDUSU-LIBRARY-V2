@@ -79,9 +79,11 @@ export async function GET(request: Request) {
     const packageSnapshot = await db.collection(LEGACY_COLLECTIONS.subjectPackages).doc(packageId).get();
     if (!packageSnapshot.exists) throw new InputError("Package not found.", 404);
     const snapshot = await db.collection(LEGACY_COLLECTIONS.packageMaterials).where("packageId", "==", packageId).limit(500).get();
-    const materials = await Promise.all(snapshot.docs.map(async (doc) => {
+    const materials: Array<Record<string, unknown> & { id: string; asset: Record<string, unknown> }> = await Promise.all(snapshot.docs.map(async (doc) => {
       const asset = await db.collection(LEGACY_COLLECTIONS.packageMaterialAssets).doc(doc.id).get();
-      return { id: doc.id, ...doc.data(), asset: asset.exists ? asset.data() || {} : {} };
+      const materialData = doc.data() as Record<string, unknown>;
+      const assetData = asset.exists ? asset.data() as Record<string, unknown> : {};
+      return { id: doc.id, ...materialData, asset: assetData };
     }));
     return NextResponse.json({ materials: materials.sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0)) }, {
       headers: { "Cache-Control": "no-store" }
