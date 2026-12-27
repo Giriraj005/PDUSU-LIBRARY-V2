@@ -211,9 +211,10 @@ export async function POST(request: Request) {
       const expiry = coupon.expiresAt?.toDate?.() ?? (coupon.expiresAt ? new Date(coupon.expiresAt as string) : null);
       const maxUses = Math.max(0, Number(coupon.maxUses) || 0);
       const usedCount = Math.max(0, Number(coupon.usedCount) || 0);
+      const reservedCount = Math.max(0, Number(coupon.reservedCount) || 0);
       const usedBy = Array.isArray(coupon.usedBy) ? coupon.usedBy : [];
       if (coupon.active === false || (expiry && (!Number.isFinite(expiry.getTime()) || expiry.getTime() <= Date.now())) ||
-          (maxUses > 0 && usedCount >= maxUses) || (coupon.oneUsePerUser === true && usedBy.includes(token.uid))) {
+          (maxUses > 0 && usedCount + reservedCount >= maxUses) || (coupon.oneUsePerUser === true && usedBy.includes(token.uid))) {
         throw new OrderInputError("Coupon is invalid, expired or its usage limit has been reached.", 409);
       }
       const value = Math.max(0, Number(coupon.discountValue) || 0);
@@ -238,7 +239,8 @@ export async function POST(request: Request) {
       const buyerSnap = await db.collection("users").doc(token.uid).get();
       const buyer = buyerSnap.exists ? buyerSnap.data() || {} : {};
       const availableCredits = Math.max(0, Number(buyer.referralCredits) || 0);
-      creditsUsed = Math.min(requestedCredits, availableCredits, Math.max(0, finalAmount - 1));
+      const reservedCredits = Math.max(0, Number(buyer.referralCreditsReserved) || 0);
+      creditsUsed = Math.min(requestedCredits, Math.max(0, availableCredits - reservedCredits), Math.max(0, finalAmount - 1));
       finalAmount -= creditsUsed;
     }
     finalAmount = Math.max(1, Math.round(finalAmount));
