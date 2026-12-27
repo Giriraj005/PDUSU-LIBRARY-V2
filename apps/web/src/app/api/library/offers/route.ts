@@ -56,7 +56,7 @@ export async function GET() {
     for (const doc of books) {
       const book = doc.data();
       const unit = String(book.unitNumber || "").trim().toLowerCase();
-      if (!unit || unit === "all") continue;
+      if (book.hasSecureAsset !== true || !unit || unit === "all") continue;
       const subject = String(book.subject || book.title || "").trim();
       const semester = String(book.semester || "").trim();
       for (const stream of streams(book)) {
