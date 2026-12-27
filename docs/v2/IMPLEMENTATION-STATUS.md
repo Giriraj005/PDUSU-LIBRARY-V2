@@ -24,6 +24,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - Admin-only YT six-digit code setting, legacy hash verification/upgrade, attempt limiting and 30-minute access grants.
 - Existing subject package catalogue and package-material collections, including PDF/HTML/existing-book assets, medium filtering, purchase/manual access checks and the one-time Detailed Notes Unit 1 demo.
 - Server-priced Razorpay checkout for direct books, legacy course combos, unit bundles and subject/compulsory packages; captured-payment verification and shared idempotent purchase fulfillment for checkout and signed webhooks.
+- Cron-protected payment reconciliation endpoint recovers eligible captured payments by checking Razorpay order payments and reusing transactional fulfillment; configuration and scheduling are documented, but no live cron or Firebase index has been created.
 - Direct book, combo and unit-bundle checkout resolves prices and eligible book IDs from existing Firestore records; client-supplied prices and entitlement IDs are ignored. Purchase records preserve legacy `isCombo`, `bookIds`, `isUnitBundle`, `unitBookIds`, `stream`, `semester` and `subject` entitlement fields.
 - Library browser exposes direct book purchase buttons and server-derived combo/unit-bundle offers.
 - Result-alert registration/status integration with existing Firestore collections.
@@ -36,9 +37,9 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 ## Not yet complete
 
-- Coupon/referral/credit discount reservations and accounting are not part of the current checkout; no discounts are applied.
+- Coupon/referral/credit discount reservations and accounting are not part of the current checkout; no discounts are applied. Exact legacy coupon/referral field semantics must be verified before implementing atomic reservations.
 - Full promotion migration: coupon reservations/caps, referral discount/reward accounting and safe referral-credit reservations.
-- Payment refund/reconciliation and admin payment operations.
+- Refund issuance/reversal, refunded-access policy and admin payment operations. Payment reconciliation code exists but requires deployment configuration, a Firestore composite index if requested, and scheduled invocation.
 - Telegram notification delivery/consent flow, result source discovery and notification monitoring/dead-letter review UI.
 - Full university notices, timetable, community and helpdesk modules.
 - Complete responsive QA, accessibility pass, live Firestore rules verification and backup/restore drill.
