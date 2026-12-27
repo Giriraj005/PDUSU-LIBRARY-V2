@@ -18,7 +18,25 @@ function iso(value: unknown): string | null {
 export async function GET(request: Request) {
   try {
     await requireAdmin(request);
-    const snapshot = await adminDb().collection("refundRequests").limit(200).get();
+    const db = adminDb();
+    const [snapshot, eventSnapshot] = await Promise.all([
+      db.collection("refundRequests").limit(200).get(),
+      db.collection("refundRequestEvents").orderBy("createdAt", "desc").limit(500).get()
+    ]);
+    const eventsByOrder = new Map<string, Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; createdAt: string | null }>>();
+    for (const eventDoc of eventSnapshot.docs) {
+      const event = eventDoc.data();
+      const orderId = String(event.orderId || "");
+      const entries = eventsByOrder.get(orderId) || [];
+      entries.push({
+        previousStatus: String(event.previousStatus || ""),
+        status: String(event.status || ""),
+        adminNote: String(event.adminNote || ""),
+        reviewedBy: String(event.reviewedBy || ""),
+        createdAt: iso(event.createdAt)
+      });
+      eventsByOrder.set(orderId, entries);
+    }
     const requests = snapshot.docs.map((doc) => {
       const data = doc.data();
       return {
@@ -33,7 +51,8 @@ export async function GET(request: Request) {
         status: String(data.status || "requested"),
         adminNote: String(data.adminNote || ""),
         createdAt: iso(data.createdAt),
-        updatedAt: iso(data.updatedAt)
+        updatedAt: iso(data.updatedAt),
+        events: eventsByOrder.get(doc.id) || []
       };
     }).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
     return NextResponse.json({ success: true, requests }, { headers: { "Cache-Control": "no-store" } });
@@ -54,8 +73,10 @@ export async function PATCH(request: Request) {
     if (!/^[A-Za-z0-9_-]{1,150}$/.test(orderId) || !allowed.has(nextStatus) || note.length < 3) {
       return NextResponse.json({ error: "Provide a valid request, review status and admin note." }, { status: 400 });
     }
-    const ref = adminDb().collection("refundRequests").doc(orderId);
-    await adminDb().runTransaction(async (transaction) => {
+    const db = adminDb();
+    const ref = db.collection("refundRequests").doc(orderId);
+    const eventRef = db.collection("refundRequestEvents").doc();
+    await db.runTransaction(async (transaction) => {
       const snapshot = await transaction.get(ref);
       if (!snapshot.exists) throw new Error("REQUEST_NOT_FOUND");
       const current = String(snapshot.data()?.status || "requested");
@@ -71,6 +92,14 @@ export async function PATCH(request: Request) {
         reviewedBy: String(admin.uid),
         updatedAt: FieldValue.serverTimestamp(),
         ...(nextStatus === "manual_refund_recorded" ? { manualRefundRecordedAt: FieldValue.serverTimestamp() } : {})
+      });
+      transaction.create(eventRef, {
+        orderId,
+        previousStatus: current,
+        status: nextStatus,
+        adminNote: note,
+        reviewedBy: String(admin.uid),
+        createdAt: FieldValue.serverTimestamp()
       });
     });
     return NextResponse.json({ success: true }, { headers: { "Cache-Control": "no-store" } });
