@@ -221,7 +221,6 @@ export async function POST(request: Request) {
             studentWhatsAppStatus: whatsappStatus,
             studentWhatsAppMethod: whatsappMethod,
             studentWhatsAppLastError: whatsappError,
-            studentWhatsAppLeaseUntil: FieldValue.delete(),
             fetchedAt: FieldValue.serverTimestamp(),
             updatedAt: FieldValue.serverTimestamp()
           }, { merge: true });
