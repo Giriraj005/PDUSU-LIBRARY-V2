@@ -50,7 +50,7 @@ export default function AdminConsole() {
       <section className="student-welcome"><span className="eyebrow">ADMINISTRATOR CONSOLE</span><h1>Platform control.</h1><p>Signed in as {email}. The existing Firebase backend is connected; management modules will be added here.</p></section>
       <section className="student-links">
         <a href="/library"><span>01 / CONTENT</span><h2>Library catalogue</h2><p>Review existing Firestore books and study resources.</p><b>View catalogue ↗</b></a>
-        <a href="/results"><span>02 / RESULT ENGINE</span><h2>Result alerts</h2><p>Continue the existing result-alert service integration.</p><b>Open result alerts ↗</b></a>
+        <a href="/results"><span>02 / RESULT ENGINE</span><h2>Result alerts</h2><p>Continue the existing result-alert service integration.</p><b>Open result alerts ↗</b></a>\n        <a href="/admin/captcha"><span>03 / HUMAN REVIEW</span><h2>CAPTCHA queue</h2><p>Handle official university portal CAPTCHA challenges.</p><b>Open CAPTCHA queue ↗</b></a>
       </section>
     </main>
   );
