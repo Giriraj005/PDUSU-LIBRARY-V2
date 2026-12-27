@@ -23,7 +23,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 - DNS/IP validation and redirect revalidation for outbound protected PDF requests.
 - Admin-only YT six-digit code setting, legacy hash verification/upgrade, attempt limiting and 30-minute access grants.
 - Existing subject package catalogue and package-material collections, including PDF/HTML/existing-book assets, medium filtering, purchase/manual access checks and the one-time Detailed Notes Unit 1 demo.
-- Server-priced Razorpay package order creation, captured-payment verification, shared idempotent purchase fulfillment for checkout and signed webhooks.
+- Server-priced Razorpay checkout for direct books, legacy course combos, unit bundles and subject/compulsory packages; captured-payment verification and shared idempotent purchase fulfillment for checkout and signed webhooks.\n- Direct book, combo and unit-bundle checkout resolves prices and eligible book IDs from existing Firestore records; client-supplied prices and entitlement IDs are ignored. Purchase records preserve legacy `isCombo`, `bookIds`, `isUnitBundle`, `unitBookIds`, `stream`, `semester` and `subject` entitlement fields.\n- Library browser exposes direct book purchase buttons and server-derived combo/unit-bundle offers.
 - Result-alert registration/status integration with existing Firestore collections.
 - Queue processing through the existing result worker, including leases, retry states, fixed official-form mapping, manual CAPTCHA sessions and WhatsApp result alerts only when consent is present.
 - A separate cron-authenticated WhatsApp notification retry worker with consent rechecks, transactional leases, bounded attempts and backoff; delivery failures are not treated as proof that a result is missing.
@@ -34,7 +34,7 @@ The existing Cloudflare result-worker service is called through server-to-server
 
 ## Not yet complete
 
-- Direct book, combo and unit-bundle checkout/access flows.
+- Coupon/referral/credit discount reservations and accounting are not part of the current checkout; no discounts are applied.
 - Full promotion migration: coupon reservations/caps, referral discount/reward accounting and safe referral-credit reservations.
 - Payment refund/reconciliation and admin payment operations.
 - Telegram notification delivery/consent flow, result source discovery and notification monitoring/dead-letter review UI.
