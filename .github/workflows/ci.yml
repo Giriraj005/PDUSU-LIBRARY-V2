@@ -1,4 +1,4 @@
-name: CI # verify integrated V2 application modules
+name: CI # validate package materials and existing backend integration
 on:
   push:
     branches: [main, develop, "v2/**"]
