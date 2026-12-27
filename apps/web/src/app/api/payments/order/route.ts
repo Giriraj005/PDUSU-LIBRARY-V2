@@ -220,6 +220,7 @@ export async function POST(request: Request) {
     if (!couponId && couponCodeInput) {
       const matchingCoupons = await db.collection("coupons").where("code", "==", couponCodeInput).limit(1).get();
       if (!matchingCoupons.empty) couponId = matchingCoupons.docs[0].id;
+      else throw new OrderInputError("Coupon code is invalid or expired.", 409);
     }
     const requestedCredits = packagePurchase ? Math.max(0, Math.floor(Number(body.creditsUsed) || 0)) : 0;
     let couponDiscount = 0;
