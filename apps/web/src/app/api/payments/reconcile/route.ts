@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import Razorpay from "razorpay";
 import { adminDb } from "@/lib/firebase/admin";
@@ -9,10 +9,10 @@ export const dynamic = "force-dynamic";
 
 function authorized(request: Request, secret: string): boolean {
   const supplied = request.headers.get("authorization") || "";
-  const token = supplied.replace(/^Bearer\s+/i, "");
-  if (!token || token.length !== secret.length) return false;
-  const expected = createHmac("sha256", secret).update("pdusu-payment-reconciliation").digest();
-  const received = createHmac("sha256", secret).update(token).digest();
+  const token = supplied.replace(/^Bearer\\s+/i, "");
+  if (!token) return false;
+  const expected = createHash("sha256").update(secret).digest();
+  const received = createHash("sha256").update(token).digest();
   return timingSafeEqual(expected, received);
 }
 
@@ -28,12 +28,14 @@ export async function POST(request: Request) {
   const db = adminDb();
   const client = new Razorpay({ key_id: keyId, key_secret: keySecret });
   const cutoff = Date.now() - 10 * 60 * 1000;
-  const snapshot = await db.collection("paymentOrders").orderBy("createdAt", "asc").limit(50).get();
+  const snapshot = await db.collection("paymentOrders")
+    .where("status", "in", ["created", "authorized"])
+    .orderBy("createdAt", "asc")
+    .limit(50)
+    .get();
   const candidates = snapshot.docs.filter((doc) => {
-    const data = doc.data();
-    const createdAt = data.createdAt?.toMillis?.();
-    return ["created", "authorized"].includes(String(data.status || "")) &&
-      typeof createdAt === "number" && createdAt <= cutoff;
+    const createdAt = doc.data().createdAt?.toMillis?.();
+    return typeof createdAt === "number" && createdAt <= cutoff;
   }).slice(0, 10);
 
   let inspected = 0;
