@@ -96,7 +96,7 @@ export default function AdminPaymentsPage() {
               )}
               <p><small>Order: {payment.orderId}</small></p>
               {payment.razorpayPaymentId && <p><small>Razorpay payment: {payment.razorpayPaymentId}</small></p>}
-              {payment.lastFailedPaymentId && <p><small>Last failed attempt: {payment.lastFailedPaymentId} · {payment.lastPaymentAttemptFailedAt ? new Date(payment.lastPaymentAttemptFailedAt).toLocaleString() : "time unavailable"} · Retry reservation retained</small></p>}
+              {payment.lastFailedPaymentId && <p><small>{payment.status === "paid" ? "Earlier failed attempt (later payment captured): " : "Last failed attempt: "}{payment.lastFailedPaymentId} · {payment.lastPaymentAttemptFailedAt ? new Date(payment.lastPaymentAttemptFailedAt).toLocaleString() : "time unavailable"}{payment.status === "paid" ? "" : " · Reservations retained while the order may be retried"}</small></p>}
               <p><small>Created: {payment.createdAt ? new Date(payment.createdAt).toLocaleString() : "—"} · Paid: {payment.paidAt ? new Date(payment.paidAt).toLocaleString() : "—"}</small></p>
             </article>
           ))}
