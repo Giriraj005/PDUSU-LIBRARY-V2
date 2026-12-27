@@ -32,13 +32,29 @@ function fields(channel: Channel) {
 async function claimDelivery(
   db: FirebaseFirestore.Firestore,
   outputRef: FirebaseFirestore.DocumentReference,
+  registrationRef: FirebaseFirestore.DocumentReference,
   channel: Channel
 ): Promise<{ claimed: boolean; attempts: number }> {
   const field = fields(channel);
   return db.runTransaction(async (transaction) => {
-    const snapshot = await transaction.get(outputRef);
+    const [snapshot, registrationSnapshot] = await Promise.all([
+      transaction.get(outputRef),
+      transaction.get(registrationRef)
+    ]);
     if (!snapshot.exists) return { claimed: false, attempts: 0 };
     const data = snapshot.data() || {};
+    const registration = registrationSnapshot.exists ? registrationSnapshot.data() || {} : {};
+    const consented = channel === "whatsapp"
+      ? registration.consentWhatsAppResult === true && Boolean(registration.mobile)
+      : registration.consentTelegramGroup === true;
+    if (!consented) {
+      transaction.set(outputRef, {
+        [field.status]: "not_consented",
+        [field.lease]: FieldValue.delete(),
+        updatedAt: FieldValue.serverTimestamp()
+      }, { merge: true });
+      return { claimed: false, attempts: Number(data[field.attempts] || 0) };
+    }
     const status = String(data[field.status] || "");
     const attempts = Number(data[field.attempts] || 0);
     if (data[field.sent] === true || status === "sent") return { claimed: false, attempts };
@@ -103,7 +119,8 @@ async function deliverChannel(input: {
     return "not_consented";
   }
 
-  const claim = await claimDelivery(db, outputRef, channel);
+  const registrationRef = db.collection(LEGACY_COLLECTIONS.resultRegistrations).doc(String(queue.registrationId || ""));
+  const claim = await claimDelivery(db, outputRef, registrationRef, channel);
   if (!claim.claimed) return "skipped";
   let errorMessage = "";
   let sent = false;
@@ -147,7 +164,6 @@ async function deliverChannel(input: {
     updatedAt: FieldValue.serverTimestamp()
   }, { merge: true });
 
-  const registrationRef = db.collection(LEGACY_COLLECTIONS.resultRegistrations).doc(String(queue.registrationId || ""));
   await registrationRef.set({
     ...(channel === "whatsapp" ? {
       studentWhatsAppSent: sent,
