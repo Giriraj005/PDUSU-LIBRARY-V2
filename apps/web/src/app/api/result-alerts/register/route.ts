@@ -81,7 +81,7 @@ export async function POST(request: Request) {
     const registrationRef = registrations.doc();
     const queueId = normalizeKey([rollNo, yearPart, resultType, process.env.TARGET_RESULT_YEAR || "2025-26"].join("_"));
     const queueRef = db.collection(LEGACY_COLLECTIONS.resultQueue).doc(queueId);
-    const rateRef = db.collection("apiAttemptLimits").doc("result-alert-" + token.uid);
+    const rateRef = db.collection(LEGACY_COLLECTIONS.apiAttemptLimits).doc("result-alert-" + token.uid);
     const duplicateQuery = registrations.where("rollNo", "==", rollNo).limit(30);
 
     let trackingId = registrationRef.id;
