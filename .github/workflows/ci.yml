@@ -1,4 +1,4 @@
-name: CI
+name: CI # V2 integration verification
 on:
   push:
     branches: [main, develop, "v2/**"]
