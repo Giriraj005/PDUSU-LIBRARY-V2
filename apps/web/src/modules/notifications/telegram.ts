@@ -27,7 +27,7 @@ export async function sendStudentResultTelegram(input: {
   if (url.protocol !== "https:" || url.hostname !== "result26.shekhauniexam.in" ||
       url.port || url.username || url.password || url.search || url.hash ||
       !allowedPaths.has(url.pathname.toLowerCase())) {
-    throw new Error("Telegram result link is not an approved official portal.");
+    throw new Error("Telegram result link is not an approved official result portal.");
   }
 
   const text = [
