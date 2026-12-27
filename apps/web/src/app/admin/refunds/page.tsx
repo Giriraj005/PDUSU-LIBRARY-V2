@@ -9,7 +9,7 @@ type RefundRequest = {
   currency: string; paymentId: string; reason: string; status: string; adminNote: string;
   razorpayRefundId: string; manualRefundAmount: number; manualRefundRecordedAt: string | null;
   createdAt: string | null;
-  events: Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; razorpayRefundId?: string; manualRefundAmount?: number; createdAt: string | null }>;
+  events: Array<{ previousStatus: string; status: string; adminNote: string; actorRole: string; actorUid: string; razorpayRefundId?: string; manualRefundAmount?: number; createdAt: string | null }>;
 };
 const money = (amount: number, currency: string) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: currency || "INR", maximumFractionDigits: 2
@@ -99,7 +99,7 @@ export default function AdminRefundsPage() {
                 <ul>
                   {item.events.map((event, index) => (
                     <li key={item.orderId + "-event-" + index}>
-                      {event.previousStatus.replace(/_/g, " ")} → {event.status.replace(/_/g, " ")} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "time unavailable"} · {event.adminNote}
+                      {event.previousStatus ? event.previousStatus.replace(/_/g, " ") + " → " : ""}{event.status.replace(/_/g, " ")} · {event.actorRole} {event.actorUid} · {event.createdAt ? new Date(event.createdAt).toLocaleString() : "time unavailable"} · {event.adminNote}
                       {event.razorpayRefundId ? " · " + event.razorpayRefundId + " · " + money(Number(event.manualRefundAmount || 0), item.currency) : ""}
                     </li>
                   ))}
