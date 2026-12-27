@@ -89,16 +89,18 @@ test("result WhatsApp retries are cron-authenticated, consent-gated, leased and 
   assert.match(route, /RESULT_CRON_SECRET/);
   assert.match(route, /timingSafeEqual/);
   assert.ok(route.includes(String.raw`replace(/^Bearer\s+/i`));
-  assert.match(route, /consentWhatsAppResult !== true/);
+  assert.match(route, /consentWhatsAppResult === true/);
+  assert.match(route, /consentTelegramGroup === true/);
   assert.match(route, /runTransaction/);
-  assert.match(route, /studentWhatsAppLeaseUntil/);
-  assert.match(route, /studentWhatsAppAttempts/);
+  assert.match(route, /studentWhatsApp/);
+  assert.match(route, /studentTelegram/);
   assert.match(route, /dead_letter/);
   assert.match(route, /result26/);
-  assert.match(route, /failedSnapshot/);
-  assert.match(route, /pendingSnapshot/);
-  assert.match(route, /sendingSnapshot/);
+  assert.match(route, /outputs\.where\(field\.status/);
+  assert.match(route, /claimDelivery/);
   assert.match(route, /approvedOfficialResultUrl/);
+  assert.match(route, /sendStudentResultTelegram/);
+  assert.match(route, /sendStudentResultWhatsApp/);
   assert.match(route, /parsed\.protocol !== "https:"/);
   assert.match(route, /parsed\.hostname !== "result26\.shekhauniexam\.in"/);
   assert.match(route, /replace\(\/\^Bearer/);
@@ -350,4 +352,70 @@ test("coupon administration is admin-only and never edits usage accounting", asy
   assert.match(page, /Deactivate/);
   assert.match(page, /reservedCount/);
   assert.match(consolePage, /href="\/admin\/coupons"/);
+});
+
+
+test("result discovery remains bound to approved legacy-synced university forms", async () => {
+  const options = await source("apps/web/src/modules/result-alerts/options.ts");
+  const monitor = await source("apps/web/src/app/api/admin/result-alerts/monitor/route.ts");
+  assert.match(options, /result_form_options/);
+  assert.match(options, /active_nep_form/);
+  assert.match(options, /safeFormKey/);
+  assert.match(options, /legacy-live-options/);
+  assert.match(monitor, /requireAdmin/);
+  assert.match(monitor, /getResultOptions/);
+  assert.match(monitor, /approvedSources/);
+  assert.match(monitor, /automaticCheckingPaused/);
+});
+
+test("result discovery does not send WhatsApp inline; all result notifications use the consent-aware retry worker", async () => {
+  const processRoute = await source("apps/web/src/app/api/result-alerts/process/route.ts");
+  const retryRoute = await source("apps/web/src/app/api/result-alerts/notifications/process/route.ts");
+  assert.doesNotMatch(processRoute, /sendStudentResultWhatsApp|sendStudentResultTelegram/);
+  assert.match(processRoute, /registration\.consentWhatsAppResult === true/);
+  assert.match(processRoute, /registration\.consentTelegramGroup === true/);
+  assert.match(processRoute, /studentTelegramStatus: telegramStatus/);
+  assert.match(retryRoute, /sendStudentResultWhatsApp/);
+  assert.match(retryRoute, /sendStudentResultTelegram/);
+  assert.match(retryRoute, /studentTelegramAttempts/);
+  assert.match(retryRoute, /studentWhatsAppAttempts/);
+  assert.match(retryRoute, /dead_letter/);
+});
+
+test("Telegram group notices require explicit consent and never include student identifiers or marks", async () => {
+  const sender = await source("apps/web/src/modules/notifications/telegram.ts");
+  const register = await source("apps/web/src/app/api/result-alerts/register/route.ts");
+  assert.match(register, /consentTelegramGroup/);
+  assert.match(sender, /TELEGRAM_BOT_TOKEN/);
+  assert.match(sender, /TELEGRAM_PUBLIC_CHAT_ID/);
+  assert.match(sender, /approved official result portal/);
+  assert.match(sender, /does not contain any student's personal details/);
+  assert.doesNotMatch(sender, /rollNo|studentName|mobile|marksSummary/);
+});
+
+test("result-alert admin monitoring is authenticated and provides pause and manual retry controls", async () => {
+  const route = await source("apps/web/src/app/api/admin/result-alerts/monitor/route.ts");
+  const page = await source("apps/web/src/app/admin/result-alerts/page.tsx");
+  const consolePage = await source("apps/web/src/app/admin/admin-console.tsx");
+  assert.match(route, /requireAdmin/);
+  assert.match(route, /automaticCheckingPaused/);
+  assert.match(route, /retry_queue/);
+  assert.match(route, /retry_notification/);
+  assert.match(route, /deadLetters/);
+  assert.match(page, /Dead-letter notifications/);
+  assert.match(page, /Pause checks/);
+  assert.match(page, /Resume checks/);
+  assert.match(consolePage, /href="\/admin\/result-alerts"/);
+});
+
+test("result-alert schedules are secret-header-only and skip until deployment configuration exists", async () => {
+  const workflow = await source(".github/workflows/result-alert-processing.yml");
+  assert.match(workflow, /schedule:/);
+  assert.match(workflow, /PDUSU_APP_URL/);
+  assert.match(workflow, /secrets\.RESULT_CRON_SECRET/);
+  assert.match(workflow, /x-cron-secret:/);
+  assert.match(workflow, /api\/result-alerts\/process/);
+  assert.match(workflow, /api\/result-alerts\/notifications\/process/);
+  assert.match(workflow, /No request was sent/);
+  assert.doesNotMatch(workflow, /RESULT_CRON_SECRET.*https?:\/\//);
 });
