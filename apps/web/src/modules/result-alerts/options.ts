@@ -65,7 +65,8 @@ function fallbackOptions(): ResultOption[] {
 function safeFormKey(url: string): string | null {
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== "https:" || !["result26.shekhauniexam.in", "shekhauniexam.in"].includes(parsed.hostname.toLowerCase())) return null;
+    if (parsed.protocol !== "https:" || parsed.port || parsed.username || parsed.password || parsed.search || parsed.hash ||
+        !["result26.shekhauniexam.in", "shekhauniexam.in"].includes(parsed.hostname.toLowerCase())) return null;
     const path = parsed.pathname.toLowerCase();
     if (path.includes("pg_nep")) return "PG_NEP";
     if (path.includes("nep_result")) return "UG_NEP";
@@ -103,7 +104,7 @@ export async function getResultOptions(): Promise<ResultOption[]> {
           const value = String(item?.value || item?.label || "").trim();
           if (!looksLikeOption(label) || !value || label.length > 140 || value.length > 180) continue;
           map.set(label.toUpperCase(), {
-            label, value, yearPart: label, formKey, formUrl, source: "legacy-live-options"
+            label, value, yearPart: label, formKey, formUrl: FORM_URLS[formKey], source: "legacy-live-options"
           });
         }
       }
