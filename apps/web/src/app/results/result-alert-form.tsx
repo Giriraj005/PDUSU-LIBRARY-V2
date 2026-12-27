@@ -6,6 +6,7 @@ import { firebaseAuth } from "@/lib/firebase/client";
 
 type Option = { label: string; value: string; yearPart: string };
 type Registration = { trackingId: string; status: string; message: string };
+type StatusResult = { status: string; resultFound: boolean; updatedAt: string | null; officialPortal: string };
 
 export default function ResultAlertForm() {
   const [user, setUser] = useState<User | null>(null);
@@ -21,6 +22,8 @@ export default function ResultAlertForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [registration, setRegistration] = useState<Registration | null>(null);
+  const [statusResult, setStatusResult] = useState<StatusResult | null>(null);
+  const [statusBusy, setStatusBusy] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(firebaseAuth(), (currentUser) => {
@@ -54,6 +57,7 @@ export default function ResultAlertForm() {
       const data = await response.json() as Registration & { error?: string };
       if (!response.ok) throw new Error(data.error || "Registration failed.");
       setRegistration(data);
+      setStatusResult(null);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Unable to register.");
     } finally {
@@ -82,7 +86,7 @@ export default function ResultAlertForm() {
         <button className="button button-primary full-width" type="submit" disabled={busy || options.length === 0}>{busy ? "Submitting…" : "Register for result alerts →"}</button>
       </form>
       {error && <p className="form-message" role="alert">{error}</p>}
-      {registration && <div className="registration-success"><b>{registration.message}</b><span>Tracking ID: {registration.trackingId}</span><small>Save this ID. Your status is tied to your signed-in student account.</small></div>}
+      {registration && <div className="registration-success"><b>{registration.message}</b><span>Tracking ID: {registration.trackingId}</span><small>Save this ID. Your status is tied to your signed-in student account.</small><button className="text-button" type="button" onClick={checkStatus} disabled={statusBusy}>{statusBusy ? "Checking…" : "Check current status"}</button>{statusResult && <p className="status-summary">Status: <b>{statusResult.status.replace(/_/g, " ")}</b> · {statusResult.resultFound ? "Result detected" : "Waiting for result"}{statusResult.updatedAt ? " · Updated " + new Date(statusResult.updatedAt).toLocaleString() : ""}</p>}</div>}
     </section>
   );
 }
