@@ -189,6 +189,7 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   assert.match(route, /You cannot use your own referral code/);
   assert.match(route, /Referral code is invalid/);
   assert.match(route, /enforceOrderRateLimit/);
+  assert.match(route, /purchaseCoversRequestedMedium/);
   assert.match(route, /coupon\.oneUsePerUser === true/);
   assert.match(route, /usedCount \+ reservedCount >= maxUses/);
   assert.match(route, /couponReservations/);
@@ -223,6 +224,8 @@ test("payment fulfillment atomically applies coupon usage, referral reward, cred
   assert.match(fulfill, /creditsApplied/);
   assert.match(fulfill, /notifications/);
   assert.match(fulfill, /transaction\.create\(effectRef/);
+  const contentRoute = await source("apps/web/src/app/api/library/content/route.ts");
+  assert.match(contentRoute, /purchaseCoversBookMedium/);
 });
 
 test("admin payment ledger is read-only, server-authorized and does not expose provider secrets", async () => {
