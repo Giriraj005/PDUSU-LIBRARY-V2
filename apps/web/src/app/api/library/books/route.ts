@@ -8,12 +8,12 @@ export const revalidate = 60;
 
 const PUBLIC_BOOK_FIELDS = [
   "title", "subject", "category", "stream", "streams", "semester",
-  "medium", "mediums", "price", "youtubeUrl", "unitNumber",
+  "medium", "mediums", "price", "unitNumber",
   "description", "hasSecureAsset", "hasYtPassword"
 ] as const;
 
 function publicBook(id: string, source: DocumentData) {
-  const safe: Record<string, unknown> = { id };
+  const safe: Record<string, unknown> = { id, hasVideo: Boolean(source.youtubeUrl) };
   for (const field of PUBLIC_BOOK_FIELDS) {
     const value = source[field];
     if (value !== undefined && value !== null) safe[field] = value;
@@ -28,6 +28,10 @@ export async function GET() {
       .limit(500)
       .get();
     const books = snapshot.docs
+      .filter((document) => {
+        const data = document.data();
+        return data.active !== false && data.published !== false && data.archived !== true;
+      })
       .map((document) => publicBook(document.id, document.data()))
       .sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
     return NextResponse.json({ books }, {
