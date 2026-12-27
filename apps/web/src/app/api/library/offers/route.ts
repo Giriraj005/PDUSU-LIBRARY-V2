@@ -27,7 +27,7 @@ export async function GET() {
     const db = adminDb();
     const [bookSnapshot, comboSnapshot] = await Promise.all([
       db.collection(LEGACY_COLLECTIONS.books).limit(500).get(),
-      db.collection("combos").limit(300).get()
+      db.collection(LEGACY_COLLECTIONS.combos).limit(300).get()
     ]);
     const books = bookSnapshot.docs.filter((doc) => active(doc.data()) && doc.data().category !== "YT");
     const offers: Array<Record<string, unknown>> = [];
