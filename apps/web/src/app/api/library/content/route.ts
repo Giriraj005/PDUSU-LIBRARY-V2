@@ -75,12 +75,14 @@ async function hasAccess(uid: string, email: string, claims: Record<string, unkn
   const semester = String(book.semester || "");
   const subject = String(book.subject || book.title || "");
 
-  if (purchases.some((purchase) =>
-    purchase.isCombo === true &&
-    String(purchase.semester || "") === semester &&
-    streams.includes(String(purchase.stream || "")) &&
-    purchaseCoversBookMedium(purchase.medium, book)
-  )) return true;
+  if (purchases.some((purchase) => {
+    if (purchase.isCombo !== true || !purchaseCoversBookMedium(purchase.medium, book)) return false;
+    if (Array.isArray(purchase.bookIds)) return purchase.bookIds.map(String).includes(bookId);
+    // Compatibility fallback for older combo purchases without an explicit
+    // book ID list; new V2 orders always persist the exact protected IDs.
+    return String(purchase.semester || "") === semester &&
+      streams.includes(String(purchase.stream || ""));
+  })) return true;
 
   if (purchases.some((purchase) =>
     purchase.isUnitBundle === true &&
