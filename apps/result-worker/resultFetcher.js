@@ -17,14 +17,19 @@ async function openPage(formUrl, allowImages = true) {
   const browser = await chromium.launch({ headless: true, args: BROWSER_ARGS });
   const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, userAgent: USER_AGENT });
   const page = await context.newPage();
+  const dialogs = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    dialog.accept().catch(() => {});
+  });
   page.setDefaultTimeout(30000);
   await page.route("**/*", async (route) => {
-    const req = route.request();
-    if (!isAllowedBrowserRequest(req.url(), formUrl, req.isNavigationRequest()) ||
-        (!allowImages && req.resourceType() === "image")) return route.abort();
+    const request = route.request();
+    if (!isAllowedBrowserRequest(request.url(), formUrl, request.isNavigationRequest()) ||
+        (!allowImages && request.resourceType() === "image")) return route.abort();
     return route.continue();
   });
-  return { browser, page };
+  return { browser, page, dialogs };
 }
 
 async function navigate(page, formUrl) {
@@ -34,8 +39,8 @@ async function navigate(page, formUrl) {
 
 async function firstVisible(page, selectors) {
   for (const selector of selectors) {
-    const loc = page.locator(selector).first();
-    if (await loc.isVisible().catch(() => false)) return loc;
+    const locator = page.locator(selector).first();
+    if (await locator.isVisible().catch(() => false)) return locator;
   }
   return null;
 }
@@ -43,59 +48,72 @@ async function firstVisible(page, selectors) {
 async function fillDob(page, dob) {
   if (!dob) return;
   const field = await firstVisible(page, DOB_INPUTS);
-  if (field) {
-    await field.fill(dob).catch(async () => {
-      await field.evaluate((el, value) => { el.removeAttribute("readonly"); el.value = value; }, dob);
-      await field.dispatchEvent("input");
-      await field.dispatchEvent("change");
-    });
-  }
+  if (!field) return;
+  await field.fill(dob).catch(async () => {
+    await field.evaluate((element, value) => { element.removeAttribute("readonly"); element.value = value; }, dob);
+    await field.dispatchEvent("input");
+    await field.dispatchEvent("change");
+  });
 }
 
 async function fillFields(page, params) {
   const year = await firstVisible(page, ["#DDL_RESULT", 'select[name="DDL_RESULT"]', "select"]);
   if (!year) throw new Error("Result year selector was not found.");
-  const options = await year.locator("option").evaluateAll((nodes) => nodes.map((n) => ({ value: n.value, label: (n.textContent || "").trim() })));
+  const options = await year.locator("option").evaluateAll((nodes) => nodes.map((node) => ({
+    value: node.value, label: (node.textContent || "").trim()
+  })));
   const target = normalize(params.yearPart);
-  const selected = options.find((x) => normalize(x.label) === target || normalize(x.value) === target) ||
-    options.find((x) => { const value = normalize(x.label + " " + x.value); return value.includes(target) || target.includes(value); });
+  const selected = options.find((option) => normalize(option.label) === target || normalize(option.value) === target) ||
+    options.find((option) => {
+      const candidate = normalize(option.label + " " + option.value);
+      return candidate.includes(target) || target.includes(candidate);
+    });
   if (!selected) throw new Error("The selected result option is not available on the official portal.");
   await year.selectOption(selected.value);
   await year.dispatchEvent("change");
 
-  const allSelects = await page.locator("select").evaluateAll((nodes) => nodes.map((n, i) => ({
-    i, id: n.id, name: n.name, options: Array.from(n.options).map((o) => ({ value: o.value, label: (o.textContent || "").trim() }))
+  const yearIndex = await year.evaluate((element) => Array.from(document.querySelectorAll("select")).indexOf(element));
+  const allSelects = await page.locator("select").evaluateAll((nodes) => nodes.map((node, index) => ({
+    index, id: node.id || "", name: node.name || "",
+    options: Array.from(node.options).map((option) => ({ value: option.value, label: (option.textContent || "").trim() }))
   })));
-  const typeSelect = allSelects.find((s) => {
-    const hay = (s.id + " " + s.name + " " + s.options.map((o) => o.label + " " + o.value).join(" ")).toLowerCase();
-    return hay.includes("main") || hay.includes("reval") || hay.includes("supp") || hay.includes("result type");
+  const typeSelect = allSelects.find((item) => {
+    if (item.index === yearIndex) return false;
+    const content = (item.id + " " + item.name + " " + item.options.map((option) => option.label + " " + option.value).join(" ")).toLowerCase();
+    return content.includes("resulttype") || content.includes("result type") || content.includes("reval") || content.includes("supp");
   });
   let typeSelection = null;
   if (typeSelect) {
     const wanted = normalize(params.resultType || "MAIN");
-    const match = typeSelect.options.find((o) => normalize(o.label) === wanted || normalize(o.value) === wanted) ||
-      typeSelect.options.find((o) => normalize(o.label).includes(wanted) || normalize(o.value).includes(wanted));
+    const aliases = wanted === "REVAL" ? ["REVAL", "REVALUATION"] :
+      wanted === "SUPPLEMENTARY" ? ["SUPPLEMENTARY", "SUPP", "SUPLEMENTARY"] :
+      wanted === "SPECIAL" ? ["SPECIAL"] : ["MAIN", "REGULAR"];
+    const match = typeSelect.options.find((option) => aliases.some((alias) => normalize(option.label) === alias || normalize(option.value) === alias)) ||
+      typeSelect.options.find((option) => aliases.some((alias) => normalize(option.label).includes(alias) || normalize(option.value).includes(alias)));
     if (match) {
-      const selector = typeSelect.id ? "#" + typeSelect.id : typeSelect.name ? 'select[name="' + typeSelect.name + '"]' : "select >> nth=" + typeSelect.i;
+      const selector = typeSelect.id ? "#" + typeSelect.id : typeSelect.name ? 'select[name="' + typeSelect.name + '"]' : "select >> nth=" + typeSelect.index;
       await page.locator(selector).selectOption(match.value);
       await page.locator(selector).dispatchEvent("change");
       typeSelection = { label: match.label, value: match.value };
     }
   }
 
-  const filled = [];
   const selectors = ["#txtfromNo", 'input[name="txtfromNo"]', "#txtFromNo", 'input[name="txtFromNo"]',
     "#txttoNo", 'input[name="txttoNo"]', "#txtToNo", 'input[name="txtToNo"]', "#txtRollNo",
     'input[name="txtRollNo"]', 'input[id*="Roll" i]', 'input[name*="Roll" i]', 'input[type="text"]'];
+  const filled = [];
   const seen = new Set();
   for (const selector of selectors) {
-    const loc = page.locator(selector);
-    for (let i = 0; i < await loc.count().catch(() => 0); i++) {
-      const field = loc.nth(i);
+    const locator = page.locator(selector);
+    const count = await locator.count().catch(() => 0);
+    for (let index = 0; index < count; index++) {
+      const field = locator.nth(index);
       if (!(await field.isVisible().catch(() => false))) continue;
-      const identity = (await field.getAttribute("id").catch(() => "")) + "|" + (await field.getAttribute("name").catch(() => "")) + "|" + i;
-      const descriptor = identity + " " + (await field.getAttribute("placeholder").catch(() => ""));
-      if (seen.has(identity) || /captcha|dob|birth|date/i.test(descriptor)) continue;
+      const id = await field.getAttribute("id").catch(() => "");
+      const name = await field.getAttribute("name").catch(() => "");
+      const placeholder = await field.getAttribute("placeholder").catch(() => "");
+      const identity = id + "|" + name + "|" + index;
+      if (seen.has(identity) || /captcha|dob|birth|date/i.test(identity + " " + placeholder)) continue;
       seen.add(identity);
       await field.fill(params.rollNo);
       filled.push(identity);
@@ -106,7 +124,11 @@ async function fillFields(page, params) {
   return { selectedLabel: selected.label, selectedValue: selected.value, resultType: typeSelection, rollFieldsFilled: filled.length };
 }
 
-async function hasCaptcha(page) { return Boolean(await firstVisible(page, CAPTCHA_INPUTS)); }
+async function hasCaptcha(page) {
+  if (await firstVisible(page, CAPTCHA_INPUTS)) return true;
+  return Boolean(await firstVisible(page, CAPTCHA_IMAGES));
+}
+
 async function getCaptchaImage(page) {
   const image = await firstVisible(page, CAPTCHA_IMAGES);
   if (image) {
@@ -116,36 +138,90 @@ async function getCaptchaImage(page) {
   return { imageBase64: (await page.screenshot({ type: "png", fullPage: true })).toString("base64"), fullPage: true };
 }
 
-async function submit(page, text = "") {
-  if (text) {
+async function submit(page, captchaText = "") {
+  if (captchaText) {
     const captcha = await firstVisible(page, CAPTCHA_INPUTS);
     if (!captcha) throw new Error("CAPTCHA field is no longer present.");
-    await captcha.fill(text);
+    await captcha.fill(captchaText);
   }
   const button = await firstVisible(page, ["#btnSave", 'input[name="btnSave"]', 'input[type="submit"]',
     'button[type="submit"]', 'input[value*="Show" i]', 'input[value*="Result" i]', 'button:has-text("Show")']);
   if (!button) throw new Error("Result submit button was not found.");
-  await Promise.all([page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {}), button.click({ force: true })]);
+  await Promise.all([
+    page.waitForLoadState("domcontentloaded", { timeout: 15000 }).catch(() => {}),
+    button.click({ force: true })
+  ]);
   await page.waitForTimeout(1800);
 }
-async function inspect(page, rollNo) {
-  const text = clean(await page.locator("body").innerText().catch(() => ""));
-  const lower = text.toLowerCase();
-  const captcha = await hasCaptcha(page);
-  const captchaFailed = ["invalid captcha", "wrong captcha", "incorrect captcha", "captcha mismatch"].some((s) => lower.includes(s));
-  const notFound = ["record not found", "no record found", "result not found", "invalid roll number"].some((s) => lower.includes(s));
-  const terms = ["student name", "father", "mother", "roll no", "subject", "marks", "obtained", "total", "sgpa", "cgpa"];
-  const hits = terms.filter((s) => lower.includes(s)).length + (lower.includes(String(rollNo).toLowerCase()) ? 2 : 0);
-  const resultFound = !captcha && !captchaFailed && !notFound && hits >= 4 && text.length > 180;
-  return { text, resultFound, needsHuman: captcha || captchaFailed,
-    resultStatus: captchaFailed ? "captcha_failed" : captcha ? "captcha_required" : resultFound ? "result_found" : notFound ? "not_found" : "unknown",
-    reason: captchaFailed ? "captcha_failed" : captcha ? "captcha_required" : notFound ? "not_found" : resultFound ? "result_found" : "no_clear_result_signature" };
+
+function detectCaptchaError(text) {
+  const lower = String(text || "").toLowerCase();
+  return ["invalid captcha", "wrong captcha", "incorrect captcha", "captcha mismatch",
+    "captcha does not match", "captcha not match", "captcha is required", "captcha required",
+    "enter captcha", "enter the captcha"].find((phrase) => lower.includes(phrase)) || "";
 }
+
+function detectNotFound(text) {
+  const lower = String(text || "").toLowerCase();
+  return ["record not found", "no record found", "result not found", "invalid roll number",
+    "wrong roll number", "result not declared", "no record", "not found"].find((phrase) => lower.includes(phrase)) || "";
+}
+
+function extractUsefulLines(text) {
+  const lines = String(text || "").split(/\n|\r|\|/).map(clean).filter(Boolean);
+  const useful = lines.filter((line) => {
+    const lower = line.toLowerCase();
+    return ["student", "name", "father", "mother", "roll", "enrol", "subject", "paper",
+      "marks", "max", "min", "obt", "total", "result", "sgpa", "cgpa", "pass", "fail", "promoted"]
+      .some((term) => lower.includes(term));
+  });
+  return [...new Set(useful)].slice(0, 120);
+}
+
+async function inspect(page, rollNo, dialogs = []) {
+  const bodyText = clean(await page.locator("body").innerText().catch(() => ""));
+  const tableText = clean(await page.locator("table").evaluateAll((tables) =>
+    tables.map((table) => table.innerText || "").filter(Boolean).join("\n\n")
+  ).catch(() => ""));
+  const dialogText = clean(dialogs.splice(0).join(" "));
+  const text = clean([bodyText, tableText, dialogText].filter(Boolean).join("\n\n"));
+  const lower = text.toLowerCase();
+  const captchaPresent = await hasCaptcha(page);
+  const captchaError = detectCaptchaError(text);
+  const notFound = detectNotFound(text);
+  const terms = ["student name", "father", "mother", "roll no", "rollno", "enrollment",
+    "subject", "paper", "marks", "obtained", "total", "result", "sgpa", "cgpa", "pass", "fail", "promoted"];
+  const hits = terms.filter((term) => lower.includes(term)).length +
+    (rollNo && lower.includes(String(rollNo).toLowerCase()) ? 2 : 0);
+  const resultOnlyHits = ["student name", "father", "mother", "obtained", "sgpa", "cgpa", "marks", "enrollment"]
+    .filter((term) => lower.includes(term)).length;
+  let resultStatus = "unknown";
+  let reason = "no clear result signature";
+  let resultFound = false;
+  if (captchaError) { resultStatus = "captcha_failed"; reason = captchaError; }
+  else if (notFound) { resultStatus = "not_found"; reason = notFound; }
+  else if (captchaPresent && resultOnlyHits < 2) { resultStatus = "captcha_required"; reason = "captcha_required"; }
+  else if (hits >= 4 && text.length > 180) { resultStatus = "result_found"; resultFound = true; reason = "strong result signals: " + hits; }
+  else if (lower.includes("select year part") && lower.includes("examination result") && hits < 4) {
+    resultStatus = "form_returned"; reason = "form returned after submit";
+  }
+  return {
+    text, resultFound,
+    needsHuman: resultStatus === "captcha_required" || resultStatus === "captcha_failed",
+    resultStatus, reason
+  };
+}
+
 function buildResult(params, selected, state, durationMs, captchaMode = "skip", attempts = 1) {
-  return { success: true, rollNo: params.rollNo, yearPart: params.yearPart, resultType: params.resultType, formUrl: params.formUrl,
-    resultFound: state.resultFound, resultStatus: state.resultStatus, reason: state.reason, needsHuman: state.needsHuman,
-    selected: selected || {}, marksSummary: state.needsHuman ? "" : state.text.slice(0, 3500),
-    textPreview: state.text.slice(0, 3500), screenshotBase64: null, durationMs };
+  const usefulLines = state.needsHuman ? [] : extractUsefulLines(state.text);
+  return {
+    success: true, rollNo: params.rollNo, yearPart: params.yearPart, resultType: params.resultType,
+    formUrl: params.formUrl, resultFound: state.resultFound, resultStatus: state.resultStatus,
+    reason: state.reason, needsHuman: state.needsHuman, captcha: { mode: captchaMode, attempts },
+    selected: selected || {},
+    marksSummary: usefulLines.length ? usefulLines.join("\n") : state.needsHuman ? "" : state.text.slice(0, 3500),
+    textPreview: state.text.slice(0, 3500), screenshotBase64: null, durationMs
+  };
 }
 
 export async function fetchOptionsWithBrowser({ url }) {
@@ -153,9 +229,10 @@ export async function fetchOptionsWithBrowser({ url }) {
   const opened = await openPage(formUrl, false);
   try {
     await navigate(opened.page, formUrl);
-    const selects = await opened.page.locator("select").evaluateAll((nodes) => nodes.map((n, i) => ({
-      index: i, id: n.id || "", name: n.name || "",
-      options: Array.from(n.options).map((o) => ({ value: o.value, label: (o.textContent || "").trim() })).filter((o) => o.value || o.label)
+    const selects = await opened.page.locator("select").evaluateAll((nodes) => nodes.map((node, index) => ({
+      index, id: node.id || "", name: node.name || "",
+      options: Array.from(node.options).map((option) => ({ value: option.value, label: (option.textContent || "").trim() }))
+        .filter((option) => option.value || option.label)
     })));
     return { success: true, url: formUrl, finalUrl: opened.page.url(), selects };
   } finally { await opened.browser.close().catch(() => {}); }
@@ -169,12 +246,16 @@ export async function fetchResultWithBrowser(input) {
     await navigate(opened.page, params.formUrl);
     const selected = await fillFields(opened.page, params);
     if (await hasCaptcha(opened.page)) {
-      return buildResult(params, selected, { resultFound: false, needsHuman: true, resultStatus: "captcha_required", reason: "captcha_required", text: "" }, Date.now() - started);
+      return buildResult(params, selected, {
+        resultFound: false, needsHuman: true, resultStatus: "captcha_required",
+        reason: "captcha_required", text: ""
+      }, Date.now() - started);
     }
     await submit(opened.page);
-    return buildResult(params, selected, await inspect(opened.page, params.rollNo), Date.now() - started);
-  } catch { return { success: false, error: "Official result lookup failed." }; }
-  finally { await opened.browser.close().catch(() => {}); }
+    return buildResult(params, selected, await inspect(opened.page, params.rollNo, opened.dialogs), Date.now() - started);
+  } catch {
+    return { success: false, error: "Official result lookup failed." };
+  } finally { await opened.browser.close().catch(() => {}); }
 }
 
 function touch(session) {
@@ -182,6 +263,7 @@ function touch(session) {
   session.timer = setTimeout(() => { void closeCaptchaSession(session.id); }, SESSION_TTL_MS);
   session.timer.unref?.();
 }
+
 export async function closeCaptchaSession(id) {
   const session = sessions.get(id);
   if (!session) return { closed: false };
@@ -190,42 +272,53 @@ export async function closeCaptchaSession(id) {
   await session.browser.close().catch(() => {});
   return { closed: true };
 }
+
 export async function startCaptchaSession(input) {
   const params = { ...input, formUrl: resolveOfficialFormUrl(input.formUrl) };
   if (sessions.size >= MAX_SESSIONS) return { state: "busy", error: "All manual CAPTCHA sessions are in use." };
   const opened = await openPage(params.formUrl, true);
-  const session = { id: randomUUID(), browser: opened.browser, page: opened.page, params, startedAt: Date.now(), timer: null, selected: null, attempts: 1 };
+  const session = {
+    id: randomUUID(), browser: opened.browser, page: opened.page, dialogs: opened.dialogs,
+    params, startedAt: Date.now(), timer: null, selected: null, attempts: 1
+  };
   try {
     await navigate(session.page, params.formUrl);
     session.selected = await fillFields(session.page, params);
     if (!(await hasCaptcha(session.page))) {
       await submit(session.page);
-      const result = buildResult(params, session.selected, await inspect(session.page, params.rollNo), Date.now() - session.startedAt);
-      await opened.browser.close();
+      const result = buildResult(params, session.selected,
+        await inspect(session.page, params.rollNo, session.dialogs),
+        Date.now() - session.startedAt, "session", session.attempts);
+      await opened.browser.close().catch(() => {});
       return { state: "done", result };
     }
-    const imageBase64 = await getCaptchaImage(session.page);
-    if (!imageBase64) throw new Error("CAPTCHA image was not found.");
+    const image = await getCaptchaImage(session.page);
+    if (!image.imageBase64) throw new Error("CAPTCHA image was not found.");
     sessions.set(session.id, session);
     touch(session);
-    return { state: "awaiting_captcha", sessionId: session.id, imageBase64, fullPage: false };
-  } catch (error) { await opened.browser.close().catch(() => {}); throw error; }
+    return { state: "awaiting_captcha", sessionId: session.id, imageBase64: image.imageBase64, fullPage: image.fullPage };
+  } catch (error) {
+    await opened.browser.close().catch(() => {});
+    throw error;
+  }
 }
+
 export async function submitCaptchaSession({ sessionId, text }) {
   const session = sessions.get(sessionId);
   if (!session) return { state: "expired" };
   touch(session);
   await submit(session.page, text);
-  const state = await inspect(session.page, session.params.rollNo);
+  const state = await inspect(session.page, session.params.rollNo, session.dialogs);
   if (state.needsHuman) {
     session.attempts += 1;
     await session.page.reload({ waitUntil: "domcontentloaded" });
     session.selected = await fillFields(session.page, session.params);
-    const imageBase64 = await getCaptchaImage(session.page);
-    if (!imageBase64) { await closeCaptchaSession(sessionId); return { state: "expired" }; }
-    return { state: "captcha_rejected", sessionId, reason: state.reason, imageBase64, fullPage: false };
+    const image = await getCaptchaImage(session.page);
+    if (!image.imageBase64) { await closeCaptchaSession(sessionId); return { state: "expired" }; }
+    return { state: "captcha_rejected", sessionId, reason: state.reason, imageBase64: image.imageBase64, fullPage: image.fullPage };
   }
-  const result = buildResult(session.params, session.selected, state, Date.now() - session.startedAt, "session", session.attempts);
+  const result = buildResult(session.params, session.selected, state,
+    Date.now() - session.startedAt, "session", session.attempts);
   await closeCaptchaSession(sessionId);
   return { state: "done", result };
 }

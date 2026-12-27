@@ -71,4 +71,6 @@ test("result classification retains dialog, CAPTCHA, table and marks extraction 
   assert.match(fetcher, /extractUsefulLines/);
   assert.match(fetcher, /captcha_rejected/);
   assert.match(fetcher, /session\.attempts/);
+  assert.match(fetcher, /item\.index === yearIndex/);
+  assert.match(fetcher, /"SUPP"/);
 });
