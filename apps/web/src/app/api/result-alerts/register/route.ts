@@ -62,7 +62,9 @@ export async function POST(request: Request) {
 
     if (studentName.length < 2) throw new RequestError("Enter your full name.", 400);
     if (rollNo.length < 3 || rollNo.length > 24) throw new RequestError("Enter a valid university roll number.", 400);
-    if (!mobile) throw new RequestError("Enter a valid mobile number with 10–13 digits.", 400);
+    if (consentWhatsAppResult && !mobile) {
+      throw new RequestError("Enter a valid mobile number to receive WhatsApp result alerts, or leave WhatsApp consent unchecked.", 400);
+    }
     if (!dateOfBirth) throw new RequestError("Enter a valid date of birth.", 400);
     if (!consentWhatsAppResult) throw new RequestError("Please consent to receive result updates on WhatsApp.", 400);
 
