@@ -305,6 +305,7 @@ test("failed Razorpay payment attempts are recorded without releasing retryable 
   assert.match(webhook, /event\.event === "payment\.failed"/);
   assert.match(webhook, /client\.payments\.fetch/);
   assert.match(webhook, /confirmedPayment\.status !== "failed"/);
+  assert.match(webhook, /payment_state_advanced/);
   assert.match(webhook, /recordFailedPaymentAttempt/);
   assert.doesNotMatch(webhook, /orders\.fetchPayments|releaseFailedPaymentReservations/);
   assert.match(recorder, /paymentFailureEvents/);
