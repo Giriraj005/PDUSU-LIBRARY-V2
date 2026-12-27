@@ -116,7 +116,8 @@ function isPrivateAddress(address: string): boolean {
 async function assertAllowedUrl(raw: string): Promise<URL> {
   const parsed = new URL(raw);
   const host = parsed.hostname.toLowerCase().replace(/^\\[|\\]$/g, "");
-  if (parsed.protocol !== "https:" || !allowedHosts().has(host)) {
+  const trustedGoogleusercontent = host.endsWith(".googleusercontent.com");
+  if (parsed.protocol !== "https:" || (!allowedHosts().has(host) && !trustedGoogleusercontent)) {
     throw new ContentError("This content source is not on the approved HTTPS host list.", 400);
   }
   if (parsed.username || parsed.password) throw new ContentError("Credentials in content URLs are not allowed.", 400);
