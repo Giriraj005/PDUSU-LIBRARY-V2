@@ -19,16 +19,16 @@ Razorpay orders, captured payment verification, signed captured/failed webhooks,
 Student management, role-specific views, content publishing, manual grants, coupon create/edit/deactivate management, read-only payment/reservation ledger, student refund requests and admin manual-review queue with append-only review history. Automatic refund issuance and access revocation remain blocked pending owner-approved policy. Acceptance: permission matrix tests.
 
 ## Stage 6 — result alerts and worker
-Canonical registration/consent model, queue leases/retries/dead-letter handling, validated legacy-synced official form options with static allowlisted fallback, worker authentication, CAPTCHA manual flow, consent-aware WhatsApp and generic non-identifying Telegram group notices, scheduled processing, admin queue/source monitoring and manual retry controls. Acceptance: no public PII lookup, no arbitrary URL fetch, no notification without channel consent. Core application workflows are implemented on develop. Porting and hardening the existing Cloudflare worker source into the monorepo remains a separate completion gate; the current app calls the existing deployed worker.
+Canonical registration/consent model, queue leases/retries/dead-letter handling, validated legacy-synced official form options with static allowlisted fallback, worker authentication, CAPTCHA manual flow, consent-aware WhatsApp and generic non-identifying Telegram group notices, scheduled processing, admin queue/source monitoring and manual retry controls. Acceptance: no public PII lookup, no arbitrary URL fetch, no notification without channel consent. Core application workflows and the source port are implemented on develop. The existing worker's runtime smoke test and an approved production cutover remain release gates; V2 continues using the existing deployed worker until cutover is explicitly approved.
 
-## Stage 7 — university services and community
-Notices, timetables, doubts, answers, helpdesk and notifications. Acceptance: source validation, moderation and ownership tests.
+## Phase 4 — student services and PWA
+Implemented on develop: public published-notice and timetable APIs/pages; private student helpdesk tickets with owner-scoped reads and admin replies; moderated community questions and replies; admin publishing, timetable management, moderation and helpdesk queue; dashboard navigation; installable manifest and a read-only offline shell that deliberately excludes authenticated routes and APIs. Firestore timetable reads now require explicit active/published state. Acceptance is covered by unit/static tests and Firestore Emulator rules tests; latest CI must pass.
 
-## Stage 8 — PWA, accessibility and performance
-Manifest, service worker, offline read-only shell, mobile-first navigation and accessibility tests.
+## Phase 5 — UX, accessibility and workflow QA
+Pending: mobile/tablet/desktop viewport review, keyboard/focus and screen-reader pass, contrast audit, responsive form and table review, loading/empty/error state review, and end-to-end student/admin workflows across library, payments, result alerts, notices, timetable, community and helpdesk. Fix issues and add regression tests before calling this phase complete.
 
-## Stage 9 — release readiness
-Security review, dependency audit, backup/restore drill and observability. Preview only until explicit production approval.
+## Phase 6 — production preparation
+Pending: verify existing live Firestore collections/rules/indexes without changing them; map environment variables and secret names without exposing values; verify the existing Cloudflare worker and its rollback path; verify Razorpay/WhatsApp/Telegram credentials only after approved configuration; run a backup/restore drill; final security/regression audit; preview build and deployment checks. Production deployment, live rules/data changes, secret updates and cutover require explicit owner approval.
 
 ## Working rule
 Build and verify one stage at a time. Stop for approval before destructive actions, live schema/rules changes, paid provisioning, production-branch merges or production deployment.

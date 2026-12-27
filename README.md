@@ -3,7 +3,7 @@
 Unified rebuild of the former PDUSU-LIBRARY and Apni-Library-Result applications.
 
 ## Current status
-The unified V2 application is implemented on the develop branch through the core library, student authentication, protected content, server-priced checkout, payment fulfillment, result-alert workflows, admin catalogue and coupon operations, payment ledger, manual refund review, and Firestore security-rule tests. The implementation is still in release hardening; main and production services have not been changed.
+The unified V2 application is implemented on `develop` through the core library, authentication, protected content, payments/promotions, result alerts, admin operations, university notices, timetable, community moderation, private helpdesk and a public-only offline PWA shell. Phase 5 UX/accessibility QA and Phase 6 production preparation remain. Main and production services have not been changed.
 
 ## Prerequisites
 - Node.js 24.12+
@@ -27,7 +27,7 @@ Never paste secrets into chat or commit them.
 - Both channels use transactional leases, bounded retries, backoff and dead-letter status. Admins can monitor queue health, pause/resume automatic checks and manually retry eligible failed work at `/admin/result-alerts`.
 - Result form options reuse the legacy-synced `result_form_options/active_nep_form` record only after official HTTPS host validation, with a static allowlisted fallback. Student-supplied URLs are never fetched.
 
-## Workspace
+## Student services\n- `/notices` and `/timetable` show published university updates.\n- `/community` supports moderated student questions and replies.\n- `/helpdesk` provides private student support requests; `/admin/helpdesk` is admin-only.\n- `/admin/university` manages notices and timetable entries; `/admin/community` moderates posts.\n- The PWA offline shell caches only public pages and static assets; authenticated pages and APIs are never cached.\n\n## Workspace
 - `apps/web`: unified Next.js student/admin app and server APIs.
 - `apps/result-worker`: isolated result browser automation service.
 - `packages/shared-types`: cross-module domain contracts.
