@@ -162,7 +162,7 @@ async function fetchPdf(source: string, maxBytes: number): Promise<Buffer> {
       ]
     : [source];
 
-  let lastBuffer = Buffer.alloc(0);
+  let lastPreview = "";
   for (const candidate of candidates) {
     const result = await fetchBuffer(candidate, maxBytes);
     if (!result.ok) continue;
@@ -177,7 +177,7 @@ async function fetchPdf(source: string, maxBytes: number): Promise<Buffer> {
       if (confirmed.ok && isPdf(confirmed.buffer)) return confirmed.buffer;
     }
   }
-  throw new ContentError(lastBuffer.length ? "The source did not return a valid PDF file." : "The PDF source could not be downloaded.", 502);
+  throw new ContentError(lastPreview ? "The source did not return a valid PDF file." : "The PDF source could not be downloaded.", 502);
 }
 
 export async function GET(request: Request) {
