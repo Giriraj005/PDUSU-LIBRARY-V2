@@ -98,6 +98,14 @@ export async function POST(request: Request) {
     const packageSnapshot = await db.collection(LEGACY_COLLECTIONS.subjectPackages).doc(parsed.packageId).get();
     if (!packageSnapshot.exists) throw new InputError("Package not found.", 404);
     const pkg = packageSnapshot.data() || {};
+    if (parsed.contentType === "existingBook") {
+      const bookId = String(parsed.asset.existingBookId || "");
+      const book = await db.collection(LEGACY_COLLECTIONS.books).doc(bookId).get();
+      const bookData = book.data() || {};
+      if (!book.exists || bookData.active === false || bookData.published === false || bookData.archived === true) {
+        throw new InputError("Select an existing published book or resource.", 404);
+      }
+    }
     const materialRef = db.collection(LEGACY_COLLECTIONS.packageMaterials).doc();
     const batch = db.batch();
     batch.create(materialRef, {
@@ -136,6 +144,14 @@ export async function PATCH(request: Request) {
     const materialRef = db.collection(LEGACY_COLLECTIONS.packageMaterials).doc(id);
     const existing = await materialRef.get();
     if (!existing.exists || String(existing.data()?.packageId || "") !== parsed.packageId) throw new InputError("Material not found in this package.", 404);
+    if (parsed.contentType === "existingBook") {
+      const bookId = String(parsed.asset.existingBookId || "");
+      const book = await db.collection(LEGACY_COLLECTIONS.books).doc(bookId).get();
+      const bookData = book.data() || {};
+      if (!book.exists || bookData.active === false || bookData.published === false || bookData.archived === true) {
+        throw new InputError("Select an existing published book or resource.", 404);
+      }
+    }
     const batch = db.batch();
     batch.set(materialRef, {
       title: parsed.title,
