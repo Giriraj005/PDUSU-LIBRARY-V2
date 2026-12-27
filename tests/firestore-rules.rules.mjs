@@ -214,5 +214,24 @@ test("failed payment attempt audit events are administrator-only", async () => {
   const student = env.authenticatedContext("student-1").firestore();
   const admin = env.authenticatedContext("admin-1", { admin: true }).firestore();
   await assertFails(getDoc(doc(student, "paymentFailureEvents", "payment-1")));
+  await assertFails(setDoc(doc(student, "paymentFailureEvents", "forged"), { status: "failed_attempt" }));
   await assertSucceeds(getDoc(doc(admin, "paymentFailureEvents", "payment-1")));
+  await assertSucceeds(setDoc(doc(admin, "paymentFailureEvents", "admin-event"), { status: "failed_attempt" }));
+});
+
+test("refund requests are private to their owner and cannot be client-written", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "refundRequests", "order-1"), {
+      orderId: "order-1", userId: "student-1", status: "requested"
+    });
+  });
+  const owner = env.authenticatedContext("student-1").firestore();
+  const other = env.authenticatedContext("student-2").firestore();
+  const admin = env.authenticatedContext("admin-1", { admin: true }).firestore();
+  await assertSucceeds(getDoc(doc(owner, "refundRequests", "order-1")));
+  await assertFails(getDoc(doc(other, "refundRequests", "order-1")));
+  await assertFails(setDoc(doc(owner, "refundRequests", "order-2"), {
+    orderId: "order-2", userId: "student-1", status: "requested"
+  }));
+  await assertSucceeds(getDoc(doc(admin, "refundRequests", "order-1")));
 });
