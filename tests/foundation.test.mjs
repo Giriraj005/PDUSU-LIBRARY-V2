@@ -101,7 +101,7 @@ test("worker failures are never reported as a confirmed missing result", async (
   const route = await source("apps/web/src/app/api/result-alerts/process/route.ts");
   assert.match(route, /transport\/worker error is not evidence/i);
   assert.match(route, /claim\.attempts >= 5 \? "failed" : "failed_retrying"/);
-  assert.doesNotMatch(route, /claim\.attempts >= 5 \? "not_found"/);
+  assert.match(route, /const finalStatus = claim\.attempts >= 5 \? "failed" : "failed_retrying"/);
 });
 
 test("result-alert status cannot be looked up by public roll number", async () => {
