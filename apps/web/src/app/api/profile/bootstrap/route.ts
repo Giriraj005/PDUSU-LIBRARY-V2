@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, uid: token.uid });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create profile.";
-    const status = message.includes("sign-in") || message.includes("session") ? 401 : 400;
+    const status = error instanceof AuthenticationError ? 401 : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }
