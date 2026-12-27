@@ -88,7 +88,7 @@ async function existingEntitlement(db: Firestore, uid: string, item: ItemData): 
   });
 }
 
-async function resolveItem(db: FirebaseFirestore.Firestore, body: Record<string, unknown>): Promise<ItemData> {
+async function resolveItem(db: Firestore, body: Record<string, unknown>): Promise<ItemData> {
   const itemType = clean(body.itemType || body.purchaseType, 40);
   if (itemType === "subjectPackage" || itemType === "compulsoryPackage") {
     const packageId = clean(body.packageId, 150);
