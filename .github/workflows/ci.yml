@@ -1,4 +1,4 @@
-name: CI # validate complete package and payment flows
+name: CI # recheck admin catalogue helper after typecheck fix
 on:
   push:
     branches: [main, develop, "v2/**"]
