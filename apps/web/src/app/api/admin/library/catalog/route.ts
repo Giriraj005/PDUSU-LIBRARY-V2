@@ -129,6 +129,9 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const bookId = text(url.searchParams.get("bookId"), 150);
     const packageId = text(url.searchParams.get("packageId"), 150);
+    if ((bookId && !/^[A-Za-z0-9_-]{1,150}$/.test(bookId)) || (packageId && !/^[A-Za-z0-9_-]{1,150}$/.test(packageId))) {
+      throw new InputError("A valid catalogue ID is required.");
+    }
     if (bookId) {
       const ref = db.collection(LEGACY_COLLECTIONS.books).doc(bookId);
       const [bookSnapshot, assetSnapshot] = await Promise.all([
