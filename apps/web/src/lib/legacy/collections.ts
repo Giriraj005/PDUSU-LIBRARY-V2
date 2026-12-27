@@ -17,6 +17,7 @@ export const LEGACY_COLLECTIONS = {
   manualCourseAccess: "manualCourseAccess",
   paymentOrders: "paymentOrders",
   coupons: "coupons",
+  referralCodes: "referralCodes",
   manualAccess: "manualAccess",
   manualPaidAccess: "manualPaidAccess",
   ytAccessGrants: "ytAccessGrants",
