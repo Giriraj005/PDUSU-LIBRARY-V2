@@ -13,10 +13,10 @@ Verify access and configuration names without exposing values. Implement sign-in
 Course/semester/subject/unit schema, admin CRUD, content publication, protected PDF/HTML delivery, YouTube access and entitlements. Acceptance: unpublished/paid content is inaccessible without entitlement.
 
 ## Stage 4 — packages, payments and promotions
-Razorpay orders, captured payment verification, webhook reconciliation, append-only ledger, atomic coupons/referrals and access grants. Acceptance: replayed events cannot double-fulfill or double-credit.
+Razorpay orders, captured payment verification, signed captured/failed webhooks, idempotent reservation release on confirmed failed attempts, scheduled reconciliation workflow, append-only payment effects, coupons/referrals/credits, and access grants. Package checkout includes promotion controls and server-calculated price summaries. CI covers TypeScript, unit/security tests, Firestore Emulator rules and production build. Implemented in repository; production webhook, secrets, schedule and index activation remain deployment gates. Acceptance: replayed events cannot double-fulfill, double-credit or release reservations while a payment remains active.
 
 ## Stage 5 — admin operations
-Student management, role-specific views, content publishing, manual grants, payment operations and audit logs. Acceptance: permission matrix tests.
+Student management, role-specific views, content publishing, manual grants, read-only payment/reservation ledger, student refund requests and admin manual-review queue with append-only review history. Automatic refund issuance and access revocation remain blocked pending owner-approved policy. Acceptance: permission matrix tests.
 
 ## Stage 6 — result alerts and worker
 Canonical registration/consent model, queue leases/retries/dead-letter handling, reviewed port of parser/catalog/discovery, official-host allowlist, worker authentication, CAPTCHA manual flow, notification deduplication. Acceptance: no public PII lookup and no arbitrary URL fetch.
