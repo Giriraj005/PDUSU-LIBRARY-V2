@@ -16,7 +16,7 @@ function text(value: unknown, max = 160): string {
   return String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, max);
 }
 
-function price(value: unknown): number {
+function withoutYtSecrets(data: Record<string, unknown>) {\n  const { ytPasswordHmac, ytPasswordHash, ytCodeHash, ytPassword, ytCode, ...safe } = data;\n  return safe;\n}\n\nfunction price(value: unknown): number {
   const amount = Number(value);
   if (!Number.isFinite(amount) || amount < 0 || amount > 100000) throw new InputError("Enter a valid price.");
   return Math.round(amount * 100) / 100;
@@ -39,7 +39,7 @@ function bookFields(body: Record<string, unknown>) {
   if (title.length < 3) throw new InputError("Book or resource title must contain at least 3 characters.");
   const streams = Array.isArray(body.streams) ? body.streams.map((value) => text(value, 40)).filter(Boolean).slice(0, 12) : [];
   const mediums = Array.isArray(body.mediums) ? body.mediums.map((value) => text(value, 30)).filter(Boolean).slice(0, 4) : [];
-  const category = text(body.category, 40);
+  const category = text(body.category, 40).toUpperCase();
   const youtubeUrl = text(body.youtubeUrl, 1000);
   if (youtubeUrl) {
     let parsed: URL;
@@ -155,7 +155,7 @@ export async function GET(request: Request) {
       ]);
       if (!bookSnapshot.exists) throw new InputError("Resource not found.", 404);
       return NextResponse.json({
-        book: { id: bookSnapshot.id, ...bookSnapshot.data(), ...(assetSnapshot.exists ? { asset: assetSnapshot.data() } : {}) }
+        book: { id: bookSnapshot.id, ...withoutYtSecrets(bookSnapshot.data() || {}), ...(assetSnapshot.exists ? { asset: withoutYtSecrets(assetSnapshot.data() || {}) } : {}) }
       }, { headers: { "Cache-Control": "no-store" } });
     }
     if (packageId) {
@@ -168,7 +168,7 @@ export async function GET(request: Request) {
       db.collection(LEGACY_COLLECTIONS.subjectPackages).limit(500).get()
     ]);
     return NextResponse.json({
-      books: books.docs.map((doc) => ({ id: doc.id, ...doc.data() })),
+      books: books.docs.map((doc) => ({ id: doc.id, ...withoutYtSecrets(doc.data()) })),
       packages: packages.docs.map((doc) => ({ id: doc.id, ...doc.data() }))
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return handleError(error); }
