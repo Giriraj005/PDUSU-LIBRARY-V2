@@ -58,7 +58,7 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     const materialsSnapshot = await db.collection(LEGACY_COLLECTIONS.packageMaterials)
       .where("packageId", "==", id).limit(500).get();
     const materials: Array<Record<string, unknown> & { id: string }> = materialsSnapshot.docs
-      .map((doc) => ({ id: doc.id, ...(doc.data() as Record<string, unknown>) }))
+      .map((doc) => Object.assign({ id: doc.id }, doc.data()) as Record<string, unknown> & { id: string })
       .filter((material) => material.active !== false && material.published !== false && material.archived !== true && mediumMatches(material.medium, medium))
       .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0))
       .map((material) => ({
