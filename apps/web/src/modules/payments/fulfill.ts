@@ -140,9 +140,9 @@ export async function fulfillCapturedPayment(input: {
           usedBy: FieldValue.arrayUnion(String(freshOrder.userId)),
           updatedAt: FieldValue.serverTimestamp()
         });
-        if (couponReservationSnapshot?.exists) transaction.delete(couponReservationRef!);
-        if (couponUserReservationSnapshot?.exists) transaction.delete(couponUserReservationRef!);
       }
+      if (couponReservationSnapshot?.exists) transaction.delete(couponReservationRef!);
+      if (couponUserReservationSnapshot?.exists) transaction.delete(couponUserReservationRef!);
 
       const creditsRequested = Math.max(0, Number(freshOrder.creditsUsed) || 0);
       let creditsApplied = 0;
@@ -152,17 +152,18 @@ export async function fulfillCapturedPayment(input: {
         const balance = Math.max(0, Number(buyer.referralCredits) || 0);
         // The reservation protects the balance from concurrent orders. Only
         // reserved credits are consumed; never debit an unreserved balance.
-        creditsApplied = creditReservationSnapshot?.exists
-          ? Math.min(creditsRequested, reserved, balance)
+        const reservedForOrder = creditReservationSnapshot?.exists
+          ? Math.max(0, Number(creditReservationSnapshot.data()?.amount) || 0)
           : 0;
-        if (creditsApplied > 0) {
+        creditsApplied = Math.min(creditsRequested, reservedForOrder, balance);
+        if (creditReservationSnapshot?.exists) {
           transaction.update(buyerRef, {
             referralCredits: balance - creditsApplied,
-            referralCreditsReserved: Math.max(0, reserved - creditsApplied),
-            creditsUsed: FieldValue.increment(creditsApplied)
+            referralCreditsReserved: Math.max(0, reserved - reservedForOrder),
+            ...(creditsApplied > 0 ? { creditsUsed: FieldValue.increment(creditsApplied) } : {})
           });
+          transaction.delete(creditReservationRef);
         }
-        if (creditReservationSnapshot?.exists) transaction.delete(creditReservationRef);
       }
 
       if (referrerRef && referrerSnapshot?.exists && referralRef && !referralSnapshot?.exists) {
