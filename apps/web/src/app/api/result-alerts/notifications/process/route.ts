@@ -84,7 +84,6 @@ function retryDelayMs(attempt: number): number {
 async function deliverChannel(input: {
   db: FirebaseFirestore.Firestore;
   outputRef: FirebaseFirestore.DocumentReference;
-  outputId: string;
   queue: Record<string, unknown>;
   registration: Record<string, unknown>;
   output: Record<string, unknown>;
