@@ -5,7 +5,7 @@ import { LEGACY_COLLECTIONS } from "@/lib/legacy/collections";
 export const runtime = "nodejs";
 export const revalidate = 60;
 
-const FIELDS = ["title", "subtitle", "price", "programType", "stream", "semester", "medium", "packageType", "subCourseTitle", "description"] as const;
+const FIELDS = ["title", "subtitle", "price", "programType", "courseId", "stream", "semester", "medium", "packageType", "subCourseId", "subCourseTitle", "description", "sortOrder", "bannerImageUrl"] as const;
 
 export async function GET() {
   try {
@@ -24,7 +24,7 @@ export async function GET() {
         }
         return safe;
       })
-      .sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+      .sort((a, b) => Number(a.sortOrder || 0) - Number(b.sortOrder || 0) || String(a.title || "").localeCompare(String(b.title || "")));
     return NextResponse.json({ packages }, {
       headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" }
     });
