@@ -28,4 +28,4 @@ After deployment approval and configuration, invoke this endpoint from a trusted
 
 ## Limitations / next work
 
-This endpoint is a recovery mechanism, not a full ledger or refund system. It does not implement coupon reservations, referral-credit accounting, refund issuance/reversal, or admin reconciliation UI. Those require the exact legacy coupon/referral field semantics and an approved refund/access-revocation policy. No live schedule, Firebase index, payment, or environment variable was changed by adding this code.
+This endpoint is a recovery mechanism, not a full ledger or refund system. Coupon usage, referral rewards, referral-credit redemption and payment notifications are now applied inside the shared atomic fulfillment transaction, so reconciliation uses the same exactly-once effects as browser verification and signed webhooks.Refund issuance/reversal, refunded-access policy and admin payment operations are not implemented: the legacy backup contains only a draft policy checklist, not owner-approved eligibility or access-revocation rules. No live schedule, Firebase index, payment, or environment variable was changed by adding this code.
