@@ -11,8 +11,8 @@ function serviceAccount() {
       client_email?: string;
       private_key?: string;
     };
-    if (!parsed.project_id || !parsed.client_email || !parsed.private_key) {
-      throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is missing required service-account fields.");
+    if (parsed.project_id !== "giriraj-pareek" || !parsed.client_email || !parsed.private_key) {
+      throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid credentials for the existing giriraj-pareek project.");
     }
     return {
       projectId: parsed.project_id,
@@ -24,6 +24,7 @@ function serviceAccount() {
   const projectId = process.env.FIREBASE_PROJECT_ID || "giriraj-pareek";
   const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
   const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+  if (projectId !== "giriraj-pareek") throw new Error("V2 must connect to the existing giriraj-pareek Firebase project.");
   if (!clientEmail || !privateKey) {
     throw new Error("Configure FIREBASE_SERVICE_ACCOUNT_JSON or FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY.");
   }
