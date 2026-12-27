@@ -34,11 +34,14 @@ The workflow safely skips while these values are absent. Scheduled runs begin on
 
 ## Razorpay webhook configuration
 
-Configure the Razorpay webhook URL to POST to /api/payments/webhook and subscribe to both payment.captured and payment.failed. Set RAZORPAY_WEBHOOK_SECRET on the server to the matching webhook secret. The captured event fulfils the purchase; the failed event releases coupon/credit reservations only after the payment and all payments listed for the order are confirmed failed.
+Configure the Razorpay webhook URL to POST to /api/payments/webhook and subscribe to both payment.captured and payment.failed. Set RAZORPAY_WEBHOOK_SECRET on the server to the matching webhook secret. The captured event fulfils the purchase; the failed event records a provider-confirmed failed attempt. It does not release coupon or referral-credit reservations.
 
-## Reservation release policy
+## Reservation safety policy
 
-Coupon and referral-credit reservations are created when a Razorpay order is created and consumed atomically on captured payment. A signed payment.failed webhook re-fetches the payment and order payments from Razorpay. Reservations are released transactionally only when the provider confirms that payment as failed and every payment listed for the order is failed; any other state (including authorized, captured, refunded or unknown) blocks release. Repeated webhook delivery is idempotent. There is no timeout-only release for old created/attempted orders with no provider-confirmed terminal payment state, because a delayed capture could otherwise exceed coupon caps or spend referral credits that have already been reused. Razorpay documents the order lifecycle and states that a failed payment attempt must use a new order: https://razorpay.com/docs/payments/orders.
+Coupon usage slots and referral-credit balances are reserved when a Razorpay order is created and consumed atomically when a payment is captured. A signed `payment.failed` webhook re-fetches the payment from Razorpay and records an idempotent `paymentFailureEvents/{paymentId}` record. It leaves the local order in its retryable state and deliberately retains both reservations.
+
+A failed payment is an attempt-level event, not proof that the Razorpay order is closed. Razorpay Checkout may permit another payment attempt against the same order. Releasing a coupon slot or referral credits after one failed attempt could let the student retry successfully after those resources have already been reused elsewhere. There is no automatic timeout-based or failed-attempt-based release. Outstanding reservations remain visible in the admin payment ledger until a provider-supported terminal cancellation/expiry process is designed and verified. Do not manually delete reservation documents or decrement reserved balances independently.
+
 
 ## Limitations / next work
 
