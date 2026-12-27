@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       db.collection("refundRequests").limit(200).get(),
       db.collection("refundRequestEvents").orderBy("createdAt", "desc").limit(500).get()
     ]);
-    const eventsByOrder = new Map<string, Array<{ previousStatus: string; status: string; adminNote: string; reviewedBy: string; razorpayRefundId: string; manualRefundAmount: number; createdAt: string | null }>>();
+    const eventsByOrder = new Map<string, Array<{ previousStatus: string; status: string; adminNote: string; actorRole: string; actorUid: string; razorpayRefundId: string; manualRefundAmount: number; createdAt: string | null }>>();
     for (const eventDoc of eventSnapshot.docs) {
       const event = eventDoc.data();
       const orderId = String(event.orderId || "");
@@ -32,7 +32,8 @@ export async function GET(request: Request) {
         previousStatus: String(event.previousStatus || ""),
         status: String(event.status || ""),
         adminNote: String(event.adminNote || ""),
-        reviewedBy: String(event.reviewedBy || ""),
+        actorRole: String(event.actorRole || "admin"),
+        actorUid: String(event.actorUid || event.reviewedBy || ""),
         razorpayRefundId: String(event.razorpayRefundId || ""),
         manualRefundAmount: Number(event.manualRefundAmount || 0),
         createdAt: iso(event.createdAt)
@@ -126,6 +127,8 @@ export async function PATCH(request: Request) {
         status: nextStatus,
         adminNote: note,
         reviewedBy: String(admin.uid),
+        actorRole: "admin",
+        actorUid: String(admin.uid),
         ...(nextStatus === "manual_refund_recorded" ? {
           razorpayRefundId,
           manualRefundAmount: Math.round(manualRefundAmount * 100) / 100
