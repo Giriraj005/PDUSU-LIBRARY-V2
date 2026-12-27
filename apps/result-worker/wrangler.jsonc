@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pdusu-result-worker",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-27",
+  "containers": [
+    {
+      "class_name": "ResultWorker",
+      "image": "./Dockerfile",
+      "max_instances": 2
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "RESULT_WORKER", "class_name": "ResultWorker" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["ResultWorker"] }
+  ]
+}

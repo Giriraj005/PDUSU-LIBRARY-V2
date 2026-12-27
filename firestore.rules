@@ -1,0 +1,489 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        (request.auth.token.keys().hasAny(['admin']) && request.auth.token.admin == true) ||
+        (request.auth.token.keys().hasAny(['role']) && request.auth.token.role in ['admin', 'superadmin']) ||
+        (
+          request.auth.token.keys().hasAny(['email_verified']) &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.keys().hasAny(['email']) &&
+          request.auth.token.email is string &&
+          request.auth.token.email.lower() == 'admin@pdsu.ac.in'
+        )
+      );
+    }
+
+    function safeBookMetadata(data) {
+      return !data.keys().hasAny([
+        'content', 'driveUrl', 'ytPassword', 'ytCode', 'ytCodeHash',
+        'ytPasswordHash', 'accessCode', 'password', 'pdfPassword',
+        'html', 'secureContent', 'storageUrl', 'downloadUrl', 'secureUrl',
+        'privateUrl', 'fileUrl', 'assetUrl'
+      ]);
+    }
+
+    function safeMaterialMetadata(data) {
+      return !data.keys().hasAny([
+        'content', 'html', 'htmlContent', 'driveUrl', 'pdfUrl',
+        'downloadUrl', 'storageUrl', 'privateUrl', 'fileUrl',
+        'assetUrl', 'secureUrl', 'password', 'accessCode'
+      ]);
+    }
+
+    function ownsByUserIdOrUid(data) {
+      return signedIn() &&
+        ((data.get('userId', null) is string && data.get('userId', null) == request.auth.uid) ||
+         (data.get('uid', null) is string && data.get('uid', null) == request.auth.uid) ||
+         (data.get('ownerUid', null) is string && data.get('ownerUid', null) == request.auth.uid));
+    }
+
+    function safePublicCommunityData(data) {
+      return !data.keys().hasAny([
+        'email', 'userEmail', 'studentName', 'name', 'uid',
+        'userId', 'ownerUid', 'phone', 'mobile', 'rollNo',
+        'dateOfBirth', 'dob'
+      ]);
+    }
+
+    // Student profile: private to its owner; sensitive balances and roles are server-controlled.
+    match /users/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow create: if isSelf(uid) &&
+        request.resource.data.uid == uid &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'email', 'name', 'displayName', 'photoURL',
+          'createdAt', 'updatedAt', 'lastLogin'
+        ]) &&
+        (!('email' in request.resource.data) ||
+          request.resource.data.email == request.auth.token.email);
+      allow update: if isAdmin() || (
+        isSelf(uid) &&
+        request.resource.data.get('uid', null) == resource.data.get('uid', null) &&
+        request.resource.data.get('email', null) == resource.data.get('email', null) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'displayName', 'photoURL', 'defaultStream',
+          'defaultSem', 'defaultMedium', 'profileUpdatedAt',
+          'updatedAt', 'lastLogin'
+        ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /sessions/{sessionId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /books/{bookId} {
+      allow read: if isAdmin() || (
+        resource.data.get('published', false) == true &&
+        resource.data.get('archived', false) != true &&
+        safeBookMetadata(resource.data)
+      );
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /bookAssets/{bookId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /purchases/{purchaseId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /paymentOrders/{orderId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /coupons/{couponId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /referralCodes/{code} {
+      allow read, write: if isAdmin();
+    }
+
+    match /combos/{comboId} {
+      allow read: if isAdmin() || (resource.data.get('active', true) != false && resource.data.get('archived', false) != true);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /coreSubjects/{subjectId} {
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /subjectPackages/{packageId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.get('archived', false) != true);
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /courseBanners/{bannerId} {
+      allow read: if isAdmin() || signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /pgSubCourses/{courseId} {
+      allow read: if isAdmin() || signedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /packageMaterials/{materialId} {
+      allow read: if isAdmin() || (signedIn() && safeMaterialMetadata(resource.data));
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /packageMaterialAssets/{assetId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /manualAccess/{grantId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /manualPaidAccess/{grantId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /manualPackageAccess/{grantId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /manualCourseAccess/{grantId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /ytAccessGrants/{grantId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /ytPasswordAttempts/{attemptId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Result registrations contain roll number, DOB and contact details.
+    // V2 reads and writes them only through authenticated server routes.
+    match /packageDemoViews/{viewId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Legacy result-alert collections also contain student identifiers and job state.
+    match /resultAlertRegistrations/{registrationId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /resultAlertJobs/{jobId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /resultAlertLogs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /resultAlertSources/{sourceId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /result_registrations/{registrationId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /result_queue/{queueId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /result_outputs/{outputId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /result_sources/{sourceId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /result_logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.get('userId', null) == request.auth.uid);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        signedIn() &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'readAt']) &&
+        request.resource.data.read is bool &&
+        (!('readAt' in request.resource.data) || request.resource.data.readAt == null ||
+          request.resource.data.readAt is timestamp)
+      );
+    }
+
+    match /notices/{noticeId} {
+      allow read: if isAdmin() || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /universityNotices/{noticeId} {
+      allow read: if isAdmin() || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published';
+      allow write: if isAdmin();
+    }
+
+    match /config/{configId} {
+      allow read: if isAdmin() || (
+        configId in ['universityNotices', 'maintenance', 'publicSettings', 'siteSettings'] &&
+        resource.data.keys().hasOnly([
+          'enabled', 'active', 'message', 'title', 'description',
+          'updatedAt', 'startAt', 'endAt', 'links', 'version'
+        ])
+      );
+      allow write: if isAdmin();
+    }
+
+    match /doubts/{doubtId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow create: if signedIn() &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.question is string &&
+        request.resource.data.question.size() >= 5 &&
+        request.resource.data.question.size() <= 2000 &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'question', 'subject', 'stream', 'semester',
+          'createdAt', 'updatedAt', 'status'
+        ]);
+      allow update: if isAdmin() || (
+        signedIn() &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'studentReply', 'updatedAt'
+        ]) &&
+        request.resource.data.studentReply is string &&
+        request.resource.data.studentReply.size() <= 2000
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /communityDoubts/{doubtId} {
+      allow read: if isAdmin() ||
+        ownsByUserIdOrUid(resource.data) ||
+        (
+          (resource.data.get('published', false) == true || resource.data.get('status', '') == 'published') &&
+          safePublicCommunityData(resource.data)
+        );
+      allow create: if signedIn() &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.question is string &&
+        request.resource.data.question.size() >= 5 &&
+        request.resource.data.question.size() <= 2000 &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'title', 'question', 'subject', 'stream',
+          'semester', 'medium', 'createdAt', 'updatedAt'
+        ]) &&
+        (!('title' in request.resource.data) ||
+          (request.resource.data.title is string && request.resource.data.title.size() <= 160));
+      allow update: if isAdmin() || (
+        signedIn() &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'title', 'question', 'subject', 'stream', 'semester', 'medium', 'updatedAt'
+        ]) &&
+        request.resource.data.question is string &&
+        request.resource.data.question.size() >= 5 &&
+        request.resource.data.question.size() <= 2000
+      );
+      allow delete: if isAdmin() || ownsByUserIdOrUid(resource.data);
+    }
+
+    match /communityDoubtReplies/{replyId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data) || safePublicCommunityData(resource.data);
+      allow create: if signedIn() &&
+        request.resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() >= 1 &&
+        request.resource.data.message.size() <= 2000 &&
+        request.resource.data.keys().hasOnly(['userId', 'message', 'createdAt', 'updatedAt']);
+      allow update: if isAdmin() || (
+        signedIn() &&
+        resource.data.get('userId', null) == request.auth.uid &&
+        request.resource.data.get('userId', null) == resource.data.get('userId', null) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['message', 'updatedAt']) &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() >= 1 &&
+        request.resource.data.message.size() <= 2000
+      );
+      allow delete: if isAdmin() || ownsByUserIdOrUid(resource.data);
+    }
+
+    match /referralTransactions/{transactionId} {
+      allow read: if isAdmin() ||
+        (signedIn() && (
+          resource.data.get('referrerUid', null) == request.auth.uid ||
+          resource.data.get('buyerUid', null) == request.auth.uid
+        ));
+      allow write: if isAdmin();
+    }
+
+    match /chatbotQueries/{queryId} {
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
+      allow write: if isAdmin();
+    }
+
+    // Helpdesk queries may contain contact details and are never public.
+    match /helpDeskQueries/{queryId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /examTimetables/{timetableId} {
+      allow read: if isAdmin() || (resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published');
+      allow write: if isAdmin();
+    }
+
+    match /examTimetable/{timetableId} {
+      allow read: if isAdmin() || (resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published');
+      allow write: if isAdmin();
+    }
+
+    match /examTimetableHtml/{timetableId} {
+      allow read: if isAdmin() || (resource.data.get('active', false) == true || resource.data.get('published', false) == true || resource.data.get('status', '') == 'published');
+      allow write: if isAdmin();
+    }
+
+    match /subjectPacks/{packId} {
+      allow read: if isAdmin() || resource.data.get('active', true) != false;
+      allow write: if isAdmin();
+    }
+
+    match /syllabusProgress/{progressId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /stats/{statId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /apiAttemptLimits/{limitId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /paymentEffects/{effectId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /paymentFailureEffects/{effectId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /paymentFailureEvents/{eventId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /refundRequests/{orderId} {
+      allow read: if isAdmin() || ownsByUserIdOrUid(resource.data);
+      allow write: if isAdmin();
+    }
+
+    match /refundRequestEvents/{eventId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /couponReservations/{reservationId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /couponUserReservations/{reservationId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /paymentCreditReservations/{reservationId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /cabAlertUsers/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow write: if false;
+
+      match /locations/{locationId} {
+        function validLocation() {
+          return request.resource.data.keys().hasAll([
+            'uid', 'label', 'latitude', 'longitude', 'source',
+            'accuracyMeters', 'updatedAt'
+          ]) &&
+          request.resource.data.keys().hasOnly([
+            'uid', 'label', 'latitude', 'longitude', 'source',
+            'accuracyMeters', 'updatedAt'
+          ]) &&
+          request.resource.data.uid == uid &&
+          request.resource.data.label is string &&
+          request.resource.data.label.size() >= 1 &&
+          request.resource.data.label.size() <= 80 &&
+          request.resource.data.latitude is number &&
+          request.resource.data.latitude >= -90 &&
+          request.resource.data.latitude <= 90 &&
+          request.resource.data.longitude is number &&
+          request.resource.data.longitude >= -180 &&
+          request.resource.data.longitude <= 180 &&
+          request.resource.data.source in ['manual', 'phone_gps', 'preset'] &&
+          request.resource.data.accuracyMeters is number &&
+          request.resource.data.accuracyMeters >= 0 &&
+          request.resource.data.accuracyMeters <= 10000 &&
+          request.resource.data.updatedAt is timestamp;
+        }
+        allow read: if isAdmin() || isSelf(uid);
+        allow create, update: if isAdmin() || (
+          isSelf(uid) &&
+          locationId in ['home', 'routematic', 'boarding'] &&
+          validLocation()
+        );
+        allow delete: if isAdmin() || isSelf(uid);
+      }
+
+      match /settings/{settingsId} {
+        allow read: if isAdmin() || isSelf(uid);
+        allow create, update: if isAdmin() || (
+          isSelf(uid) &&
+          settingsId == 'preferences' &&
+          request.resource.data.keys().hasAll(['uid', 'pickupSequence', 'alertStages', 'updatedAt']) &&
+          request.resource.data.keys().hasOnly(['uid', 'pickupSequence', 'alertStages', 'updatedAt']) &&
+          request.resource.data.uid == uid &&
+          request.resource.data.pickupSequence is list &&
+          request.resource.data.pickupSequence.size() >= 2 &&
+          request.resource.data.pickupSequence.size() <= 20 &&
+          request.resource.data.alertStages == [15, 5, 3, 1] &&
+          request.resource.data.updatedAt is timestamp
+        );
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /maintenance/{documentId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /logs/{logId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

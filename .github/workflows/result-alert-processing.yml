@@ -1,0 +1,80 @@
+name: Result-alert processing
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: result-alert-processing
+  cancel-in-progress: false
+
+jobs:
+  process-result-queue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check deployment configuration
+        env:
+          APP_URL: ${{ vars.PDUSU_APP_URL }}
+          RESULT_CRON_SECRET: ${{ secrets.RESULT_CRON_SECRET }}
+        run: |
+          if [[ -z "$APP_URL" || -z "$RESULT_CRON_SECRET" ]]; then
+            echo "::warning::Set PDUSU_APP_URL and RESULT_CRON_SECRET after the V2 deployment is approved. No request was sent."
+            exit 0
+          fi
+          if [[ ! "$APP_URL" =~ ^https:// ]]; then
+            echo "::error::PDUSU_APP_URL must be an HTTPS origin."
+            exit 1
+          fi
+      - name: Process pending result checks
+        env:
+          APP_URL: ${{ vars.PDUSU_APP_URL }}
+          RESULT_CRON_SECRET: ${{ secrets.RESULT_CRON_SECRET }}
+        run: |
+          if [[ -z "$APP_URL" || -z "$RESULT_CRON_SECRET" ]]; then
+            echo "Skipped: deployment configuration is not present."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 1 --retry-delay 5 --max-time 120 \
+            -X POST "${APP_URL%/}/api/result-alerts/process" \
+            -H "x-cron-secret: $RESULT_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
+
+  process-result-notifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check deployment configuration
+        env:
+          APP_URL: ${{ vars.PDUSU_APP_URL }}
+          RESULT_CRON_SECRET: ${{ secrets.RESULT_CRON_SECRET }}
+        run: |
+          if [[ -z "$APP_URL" || -z "$RESULT_CRON_SECRET" ]]; then
+            echo "::warning::Set PDUSU_APP_URL and RESULT_CRON_SECRET after the V2 deployment is approved. No request was sent."
+            exit 0
+          fi
+          if [[ ! "$APP_URL" =~ ^https:// ]]; then
+            echo "::error::PDUSU_APP_URL must be an HTTPS origin."
+            exit 1
+          fi
+      - name: Deliver pending WhatsApp and Telegram notices
+        env:
+          APP_URL: ${{ vars.PDUSU_APP_URL }}
+          RESULT_CRON_SECRET: ${{ secrets.RESULT_CRON_SECRET }}
+        run: |
+          if [[ -z "$APP_URL" || -z "$RESULT_CRON_SECRET" ]]; then
+            echo "Skipped: deployment configuration is not present."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error \
+            --retry 1 --retry-delay 5 --max-time 120 \
+            -X POST "${APP_URL%/}/api/result-alerts/notifications/process" \
+            -H "x-cron-secret: $RESULT_CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
