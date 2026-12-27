@@ -29,7 +29,7 @@ export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   // supported as a server-controlled compatibility allowlist; profile fields
   // and client-provided role values are never authorization sources.
   const hasAdminClaim = token.admin === true || token.role === "admin" || token.role === "superadmin";
-  const isConfiguredAdmin = Boolean(token.email) && configuredAdminEmails().has(String(token.email).toLowerCase());
+  const isConfiguredAdmin = token.email_verified === true && Boolean(token.email) && configuredAdminEmails().has(String(token.email).toLowerCase());
   if (!hasAdminClaim && !isConfiguredAdmin) throw new AuthorizationError();
   return token;
 }
