@@ -183,6 +183,8 @@ test("payment reconciliation is secret-protected, bounded and only fulfills capt
 test("checkout applies legacy coupon, referral and credit rules with atomic reservations", async () => {
   const route = await source("apps/web/src/app/api/payments/order/route.ts");
   assert.match(route, /couponDiscount/);
+  assert.match(route, /couponCodeInput/);
+  assert.match(route, /enforceOrderRateLimit/);
   assert.match(route, /coupon\.oneUsePerUser === true/);
   assert.match(route, /usedCount \+ reservedCount >= maxUses/);
   assert.match(route, /couponReservations/);
@@ -193,6 +195,12 @@ test("checkout applies legacy coupon, referral and credit rules with atomic rese
   assert.match(route, /paymentCreditReservations/);
   assert.match(route, /!couponDiscount && referralCodeInput/);
   assert.match(route, /creditsUsed/);
+  const checkoutUi = await source("apps/web/src/app/packages/package-purchase-button.tsx");
+  assert.match(checkoutUi, /Coupon code/);
+  assert.match(checkoutUi, /Referral code/);
+  assert.match(checkoutUi, /Use referral credits/);
+  assert.match(checkoutUi, /couponCode:/);
+  assert.match(checkoutUi, /referralCode:/);
 });
 
 test("payment fulfillment atomically applies coupon usage, referral reward, credit debit and notifications", async () => {
