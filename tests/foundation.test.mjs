@@ -88,6 +88,7 @@ test("result WhatsApp retries are cron-authenticated, consent-gated, leased and 
   const route = await source("apps/web/src/app/api/result-alerts/notifications/process/route.ts");
   assert.match(route, /RESULT_CRON_SECRET/);
   assert.match(route, /timingSafeEqual/);
+  assert.ok(route.includes(String.raw`replace(/^Bearer\s+/i`));
   assert.match(route, /replace\\(\\/\\^Bearer\\\\s\\+/);
   assert.match(route, /consentWhatsAppResult !== true/);
   assert.match(route, /runTransaction/);
