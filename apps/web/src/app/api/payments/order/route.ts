@@ -86,6 +86,13 @@ async function enforceOrderRateLimit(db: Firestore, uid: string): Promise<void> 
   });
 }
 
+function purchaseCoversRequestedMedium(purchaseMedium: unknown, requestedMedium: unknown): boolean {
+  const purchased = clean(purchaseMedium || "Both", 30).toLowerCase();
+  const requested = clean(requestedMedium || "Both", 30).toLowerCase();
+  if (requested === "both" || requested === "hindi+english") return purchased === "both" || purchased === "hindi+english";
+  return purchased === "both" || purchased === "hindi+english" || purchased === requested;
+}
+
 async function existingEntitlement(db: Firestore, uid: string, item: ItemData): Promise<boolean> {
   const snapshot = await db.collection(LEGACY_COLLECTIONS.purchases).where("userId", "==", uid).limit(500).get();
   return snapshot.docs.some((doc) => {
@@ -98,13 +105,15 @@ async function existingEntitlement(db: Firestore, uid: string, item: ItemData): 
     }
     if (item.isCombo) return purchase.isCombo === true &&
       String(purchase.stream || "") === String(item.stream || "") &&
-      String(purchase.semester || "") === String(item.semester || "");
+      String(purchase.semester || "") === String(item.semester || "") &&
+      purchaseCoversRequestedMedium(purchase.medium, item.medium);
     if (item.isUnitBundle) return purchase.isUnitBundle === true &&
       String(purchase.stream || "") === String(item.stream || "") &&
       String(purchase.semester || "") === String(item.semester || "") &&
-      String(purchase.subject || "") === String(item.subject || "");
+      String(purchase.subject || "") === String(item.subject || "") &&
+      purchaseCoversRequestedMedium(purchase.medium, item.medium);
     return String(purchase.packageId || "") === String(item.packageId || "") &&
-      String(purchase.medium || "Both") === String(item.medium || "Both");
+      purchaseCoversRequestedMedium(purchase.medium, item.medium);
   });
 }
 
