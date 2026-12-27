@@ -14,7 +14,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       uid: token.uid,
       email: token.email || null,
-      displayName: typeof profile.displayName === "string" ? profile.displayName : null,
+      displayName: typeof profile.displayName === "string" ? profile.displayName : typeof profile.name === "string" ? profile.name : null,
       referralCode: typeof profile.referralCode === "string" ? profile.referralCode : null,
       referralCredits: Math.max(0, Number(profile.referralCredits) || 0),
       referralCount: Math.max(0, Number(profile.referralCount) || 0),
