@@ -53,6 +53,7 @@ export default function AdminConsole() {
         <a href="/results"><span>02 / RESULT ENGINE</span><h2>Result alerts</h2><p>Continue the existing result-alert service integration.</p><b>Open result alerts ↗</b></a>\n        <a href="/admin/captcha"><span>03 / HUMAN REVIEW</span><h2>CAPTCHA queue</h2><p>Handle official university portal CAPTCHA challenges.</p><b>Open CAPTCHA queue ↗</b></a>
         <a href="/admin/library"><span>04 / CATALOGUE</span><h2>Library management</h2><p>Create, edit and archive books, notes and subject packages.</p><b>Manage catalogue ↗</b></a>
         <a href="/admin/library/materials"><span>05 / STUDY MATERIALS</span><h2>Package materials</h2><p>Manage detailed notes, revision notes, papers and package assets.</p><b>Manage package materials ↗</b></a>\n        <a href="/admin/payments"><span>06 / FINANCE</span><h2>Payment ledger</h2><p>Review payment orders, coupon discounts, referral credits and fulfillment status.</p><b>Review payments ↗</b></a>
+        <a href="/admin/refunds"><span>07 / FINANCE</span><h2>Refund review queue</h2><p>Review student refund requests and record manual decisions. No automatic refunds or access changes.</p><b>Review refund requests ↗</b></a>
       </section>
     </main>
   );
