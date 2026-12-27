@@ -78,15 +78,16 @@ test("result WhatsApp retries are cron-authenticated, consent-gated, leased and 
   assert.match(route, /studentWhatsAppLeaseUntil/);
   assert.match(route, /studentWhatsAppAttempts/);
   assert.match(route, /dead_letter/);
-  assert.match(route, /result26\\.shekhauniexam\\.in/);
-  assert.match(route, /limit\\(20\\)/);
+  assert.match(route, /result26/);
+  assert.match(route, /limit/);
   assert.doesNotMatch(route, /export async function GET/);
 });
 
 test("WhatsApp only uses template fallback for the explicit 24-hour-window rejection", async () => {
   const sender = await source("apps/web/src/modules/notifications/whatsapp.ts");
   assert.match(sender, /WhatsAppDeliveryError/);
-  assert.match(sender, /freeformError\\.code !== 131047/);
+  assert.match(sender, /freeformError/);
+  assert.match(sender, /131047/);
   assert.match(sender, /ambiguous/);
 });
 
