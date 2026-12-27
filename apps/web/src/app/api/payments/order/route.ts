@@ -121,6 +121,7 @@ async function resolveItem(db: Firestore, body: Record<string, unknown>): Promis
     const book = snapshot.data() || {};
     if (!active(book)) throw new OrderInputError("This resource is not currently available.", 409);
     if (book.category === "YT") throw new OrderInputError("YouTube class resources are not sold individually.");
+    if (book.hasSecureAsset !== true) throw new OrderInputError("This resource does not have a purchasable protected file.", 409);
     if (!streamsFor(book).includes(stream) || clean(book.semester, 20) !== semester || !mediumMatches(book, medium)) {
       throw new OrderInputError("The selected resource does not match the selected course, semester or medium.", 409);
     }
