@@ -26,7 +26,7 @@ async function claimDelivery(
       return { claimed: false, attempts: Number(data.studentWhatsAppAttempts || 0) };
     }
     const status = String(data.studentWhatsAppStatus || "");
-    if (!["failed", "pending"].includes(status)) return { claimed: false, attempts: Number(data.studentWhatsAppAttempts || 0) };
+    if (!["failed", "pending", "sending"].includes(status)) return { claimed: false, attempts: Number(data.studentWhatsAppAttempts || 0) };
     const lease = data.studentWhatsAppLeaseUntil;
     const leaseMs = lease?.toDate ? lease.toDate().getTime() : new Date(lease || 0).getTime();
     if (status === "sending" && leaseMs > Date.now()) return { claimed: false, attempts: Number(data.studentWhatsAppAttempts || 0) };
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
   try {
     const db = adminDb();
     const snapshot = await db.collection(LEGACY_COLLECTIONS.resultOutputs)
-      .where("studentWhatsAppStatus", "in", ["failed", "pending"])
+      .where("studentWhatsAppStatus", "in", ["failed", "pending", "sending"])
       .limit(20).get();
     const results: Array<{ outputId: string; status: string }> = [];
 
