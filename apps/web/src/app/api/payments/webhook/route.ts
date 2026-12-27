@@ -55,6 +55,12 @@ export async function POST(request: Request) {
       // payment for the same order is still authorized or captured.
       const orderPayments = await client.orders.fetchPayments(payment.order_id);
       const items = Array.isArray(orderPayments.items) ? orderPayments.items : [];
+      const failedPaymentPresent = items.some((item) =>
+        item.id === payment.id && item.status === "failed"
+      );
+      if (!failedPaymentPresent) {
+        return NextResponse.json({ error: "Failed payment is not yet visible in the provider order ledger." }, { status: 409 });
+      }
       const activePayment = items.some((item) =>
         !["failed", "refunded"].includes(String(item.status || ""))
       );
