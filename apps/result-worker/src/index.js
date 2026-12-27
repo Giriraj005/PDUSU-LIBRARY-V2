@@ -27,9 +27,9 @@ export class ResultWorker extends DurableObject {
   async startAndWaitForPort() {
     const container = this.ctx.container;
     if (!container.running) {
+      // Keep the existing default-scheduling Container application. Its image,
+      // instance size and network policy remain managed by Wrangler.
       container.start({
-        instance: "lite",
-        enableInternet: true,
         env: {
           WORKER_SECRET: this.env.WORKER_SECRET,
           INCLUDE_SCREENSHOT: "false",

@@ -5,10 +5,15 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "express": "4.21.2",
     "playwright": "1.63.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.136.0"
   }
 }
