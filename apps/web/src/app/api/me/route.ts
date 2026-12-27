@@ -14,6 +14,9 @@ export async function GET(request: Request) {
       uid: token.uid,
       email: token.email || null,
       displayName: typeof profile.displayName === "string" ? profile.displayName : null,
+      referralCode: typeof profile.referralCode === "string" ? profile.referralCode : null,
+      referralCredits: Math.max(0, Number(profile.referralCredits) || 0),
+      referralCount: Math.max(0, Number(profile.referralCount) || 0),
       emailVerified: token.email_verified === true,
       isAdmin: token.admin === true || token.role === "admin" || token.role === "superadmin"
     });
