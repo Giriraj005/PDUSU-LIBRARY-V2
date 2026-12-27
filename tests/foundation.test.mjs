@@ -1,6 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-test("workspace manifest is private and declares workspaces", async () => { const pkg = JSON.parse(await readFile(new URL("../package.json", import.meta.url))); assert.equal(pkg.private, true); assert.ok(pkg.workspaces.includes("apps/*")); });
-test("Firebase Storage is not configured", async () => { const env = await readFile(new URL("../.env.example", import.meta.url), "utf8"); assert.doesNotMatch(env, /FIREBASE_STORAGE_BUCKET|NEXT_PUBLIC_FIREBASE_STORAGE/); });
-test("admin route is not open by default", async () => { const page = await readFile(new URL("../apps/web/src/app/admin/page.tsx", import.meta.url), "utf8"); assert.match(page, /server-verified role management/); });
+
+const source = (path) => readFile(new URL("../" + path, import.meta.url), "utf8");
+
+test("workspace manifest is private and includes web and worker workspaces", async () => {
+  const pkg = JSON.parse(await source("package.json"));
+  assert.equal(pkg.private, true);
+  assert.deepEqual(pkg.workspaces, ["apps/*", "packages/*"]);
+});
+
+test("the existing Firebase project is the configured default", async () => {
+  const client = await source("apps/web/src/lib/firebase/client.ts");
+  const admin = await source("apps/web/src/lib/firebase/admin.ts");
+  assert.match(client, /giriraj-pareek/);
+  assert.match(admin, /FIREBASE_PROJECT_ID/);
+  assert.match(admin, /FIREBASE_SERVICE_ACCOUNT_JSON/);
+});
+
+test("Firebase Storage is not configured or used", async () => {
+  const env = await source(".env.example");
+  const pkg = await source("apps/web/package.json");
+  assert.doesNotMatch(env, /FIREBASE_STORAGE_BUCKET|NEXT_PUBLIC_FIREBASE_STORAGE/);
+  assert.doesNotMatch(pkg, /firebase\/storage/);
+});
+
+test("admin access requires server-verified claims or a server-side allowlist", async () => {
+  const auth = await source("apps/web/src/lib/auth/require-admin.ts");
+  const route = await source("apps/web/src/app/api/admin/access/route.ts");
+  assert.match(auth, /token\.admin === true/);
+  assert.match(auth, /ADMIN_EMAIL/);
+  assert.match(route, /requireAdmin/);
+  assert.doesNotMatch(auth, /users\.role|isAdmin\s*===\s*true/);
+});
+
+test("legacy collection names are preserved without a second database", async () => {
+  const collections = await source("apps/web/src/lib/legacy/collections.ts");
+  for (const name of ["users", "books", "bookAssets", "purchases", "result_registrations", "result_queue", "result_outputs"]) {
+    assert.ok(collections.includes('"' + name + '"'), "missing legacy collection " + name);
+  }
+});
+
+test("public library endpoint does not expose secure video URLs or unpublished entries", async () => {
+  const route = await source("apps/web/src/app/api/library/books/route.ts");
+  assert.match(route, /published !== false/);
+  assert.match(route, /archived !== true/);
+  assert.doesNotMatch(route, /"youtubeUrl"/);
+  assert.match(route, /hasVideo: Boolean\(source\.youtubeUrl\)/);
+});
+
+test("worker boundary documents host allowlisting and header authentication", async () => {
+  const worker = await source("apps/result-worker/README.md");
+  assert.match(worker, /official university result hosts/);
+  assert.match(worker, /header-only service authentication/i);
+  assert.match(worker, /CAPTCHA handling manual/i);
+});
