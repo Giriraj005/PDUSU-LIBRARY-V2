@@ -215,7 +215,7 @@ export async function GET(request: Request) {
     if (!sourceUrl || !/^https:\/\//i.test(sourceUrl)) throw new ContentError("PDF source is not available.", 404);
     const maxBytes = Math.min(Math.max(Number(process.env.SECURE_PDF_MAX_BYTES || 35 * 1024 * 1024), 1024 * 1024), 50 * 1024 * 1024);
     const pdf = await fetchPdf(sourceUrl, maxBytes);
-    return new Response(pdf, {
+    const responseBody = new Uint8Array(pdf.byteLength);\n    responseBody.set(pdf);\n    return new Response(responseBody, {
       status: 200,
       headers: {
         "Content-Type": "application/pdf",
