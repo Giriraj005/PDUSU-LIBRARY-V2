@@ -73,6 +73,15 @@ export async function fulfillCapturedPayment(input: {
         packageId: freshOrder.packageId || null,
         packageTitle: freshOrder.packageTitle || freshOrder.bookTitle,
         purchaseType: freshOrder.purchaseType || null,
+        isCombo: freshOrder.isCombo === true,
+        ...(freshOrder.isCombo === true ? { bookIds: Array.isArray(freshOrder.bookIds) ? freshOrder.bookIds : [] } : {}),
+        isUnitBundle: freshOrder.isUnitBundle === true,
+        ...(freshOrder.isUnitBundle === true ? {
+          unitBookIds: Array.isArray(freshOrder.unitBookIds) ? freshOrder.unitBookIds : [],
+          subject: String(freshOrder.subject || "")
+        } : {}),
+        ...(freshOrder.stream ? { stream: freshOrder.stream } : {}),
+        ...(freshOrder.semester ? { semester: freshOrder.semester } : {}),
         programType: freshOrder.programType || null,
         courseId: freshOrder.courseId || null,
         subCourseId: freshOrder.subCourseId || null,
