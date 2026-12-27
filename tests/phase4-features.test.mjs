@@ -34,6 +34,7 @@ test("helpdesk reads are owner-scoped and admin updates require server-side auth
   const admin = await source("apps/web/src/app/api/admin/helpdesk/route.ts");
   assert.match(student, /verifyRequestIdToken/);
   assert.match(student, /where\("uid", "==", token\.uid\)/);
+  assert.match(student, /where\("userId", "==", token\.uid\)/);
   assert.match(student, /hasAdminAccess\(token\)/);
   assert.match(admin, /requireAdmin\(request\)/);
   assert.match(admin, /\["open", "in_progress", "resolved", "closed"\]/);

@@ -18,10 +18,14 @@ export async function GET(request: Request) {
   try {
     const token = await verifyRequestIdToken(request);
     const collection = adminDb().collection("helpDeskQueries");
-    const snapshot = hasAdminAccess(token)
-      ? await collection.limit(100).get()
-      : await collection.where("uid", "==", token.uid).limit(50).get();
-    const items = snapshot.docs.map((doc) => {
+    const snapshots = hasAdminAccess(token)
+      ? [await collection.limit(100).get()]
+      : await Promise.all([
+          collection.where("uid", "==", token.uid).limit(50).get(),
+          collection.where("userId", "==", token.uid).limit(50).get()
+        ]);
+    const uniqueDocs = new Map(snapshots.flatMap((snapshot) => snapshot.docs).map((doc) => [doc.id, doc] as const));
+    const items = [...uniqueDocs.values()].map((doc) => {
       const data = doc.data();
       return {
         id: doc.id, title: String(data.title || data.subject || "Support request").slice(0, 160),
