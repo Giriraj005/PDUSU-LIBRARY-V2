@@ -41,9 +41,13 @@ function iso(value: unknown): string | null {
 }
 
 function errorResponse(error: unknown) {
-  const status = error instanceof AuthorizationError ? 403 : error instanceof AuthenticationError ? 401 : 500;
+  const message = error instanceof Error ? error.message : "Coupon operation failed.";
+  const status = error instanceof AuthorizationError ? 403 :
+    error instanceof AuthenticationError ? 401 :
+    message === "Coupon not found." ? 404 :
+    message.includes("already exists") || message.includes("Usage cap") ? 409 : 500;
   return NextResponse.json({
-    error: status === 401 ? "Sign in is required." : status === 403 ? "Administrator access is required." : error instanceof Error ? error.message : "Coupon operation failed."
+    error: status === 401 ? "Sign in is required." : status === 403 ? "Administrator access is required." : message
   }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
