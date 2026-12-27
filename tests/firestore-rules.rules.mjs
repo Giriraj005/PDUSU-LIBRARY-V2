@@ -159,3 +159,21 @@ test("community replies cannot be created for another account or rewritten by a 
     userId: "student-1", message: "Spoofed owner", createdAt: new Date()
   }));
 });
+
+
+test("public community posts do not expose student UID or contact details", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, "communityDoubts", "private-owner"), {
+      userId: "student-1", question: "A student question", published: true
+    });
+    await setDoc(doc(db, "communityDoubts", "public-safe"), {
+      question: "A moderated public question", published: true
+    });
+  });
+  const student = env.authenticatedContext("student-2").firestore();
+  const owner = env.authenticatedContext("student-1").firestore();
+  await assertFails(getDoc(doc(student, "communityDoubts", "private-owner")));
+  await assertSucceeds(getDoc(doc(owner, "communityDoubts", "private-owner")));
+  await assertSucceeds(getDoc(doc(student, "communityDoubts", "public-safe")));
+});
