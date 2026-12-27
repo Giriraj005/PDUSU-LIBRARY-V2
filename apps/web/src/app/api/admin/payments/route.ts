@@ -18,10 +18,12 @@ function iso(value: unknown): string | null {
 export async function GET(request: Request) {
   try {
     await requireAdmin(request);
-    const snapshot = await adminDb().collection("paymentOrders")
-      .orderBy("createdAt", "desc")
-      .limit(100)
-      .get();
+    const db = adminDb();
+    const [snapshot, couponReservations, creditReservations] = await Promise.all([
+      db.collection("paymentOrders").orderBy("createdAt", "desc").limit(100).get(),
+      db.collection("couponReservations").limit(100).get(),
+      db.collection("paymentCreditReservations").limit(100).get()
+    ]);
     const payments = snapshot.docs.map((doc) => {
       const data = doc.data();
       return {
@@ -45,7 +47,31 @@ export async function GET(request: Request) {
         paidAt: iso(data.paidAt)
       };
     });
-    return NextResponse.json({ success: true, payments }, {
+    const reservations = [
+      ...couponReservations.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          kind: "coupon",
+          orderId: String(data.orderId || doc.id),
+          userId: String(data.userId || ""),
+          reference: String(data.couponId || ""),
+          amount: 0,
+          createdAt: iso(data.createdAt)
+        };
+      }),
+      ...creditReservations.docs.map((doc) => {
+        const data = doc.data();
+        return {
+          kind: "referral_credit",
+          orderId: String(data.orderId || doc.id),
+          userId: String(data.userId || ""),
+          reference: "Referral credits",
+          amount: Number(data.amount || 0),
+          createdAt: iso(data.createdAt)
+        };
+      })
+    ].sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    return NextResponse.json({ success: true, payments, reservations }, {
       headers: { "Cache-Control": "no-store" }
     });
   } catch (error) {
