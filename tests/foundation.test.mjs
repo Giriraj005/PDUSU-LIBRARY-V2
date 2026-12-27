@@ -179,3 +179,32 @@ test("payment reconciliation is secret-protected, bounded and only fulfills capt
   assert.match(route, /fulfillCapturedPayment/);
   assert.doesNotMatch(route, /export async function GET/);
 });
+
+test("checkout applies legacy coupon, referral and credit rules with atomic reservations", async () => {
+  const route = await source("apps/web/src/app/api/payments/order/route.ts");
+  assert.match(route, /couponDiscount/);
+  assert.match(route, /coupon\.oneUsePerUser === true/);
+  assert.match(route, /usedCount \+ reservedCount >= maxUses/);
+  assert.match(route, /couponReservations/);
+  assert.match(route, /couponUserReservations/);
+  assert.match(route, /referralCode/);
+  assert.match(route, /referralDiscount = Math\.min\(10/);
+  assert.match(route, /referralCreditsReserved/);
+  assert.match(route, /paymentCreditReservations/);
+  assert.match(route, /couponDiscount > 0/);
+  assert.match(route, /creditsUsed/);
+});
+
+test("payment fulfillment atomically applies coupon usage, referral reward, credit debit and notifications", async () => {
+  const fulfill = await source("apps/web/src/modules/payments/fulfill.ts");
+  assert.match(fulfill, /paymentEffects/);
+  assert.match(fulfill, /referralTransactions/);
+  assert.match(fulfill, /referrerReward: 15/);
+  assert.match(fulfill, /referralCredits: FieldValue\.increment\(15\)/);
+  assert.match(fulfill, /usedCount: FieldValue\.increment\(1\)/);
+  assert.match(fulfill, /usedBy: FieldValue\.arrayUnion/);
+  assert.match(fulfill, /referralCreditsReserved/);
+  assert.match(fulfill, /creditsApplied/);
+  assert.match(fulfill, /notifications/);
+  assert.match(fulfill, /transaction\.create\(effectRef/);
+});
