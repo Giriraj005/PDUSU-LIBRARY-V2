@@ -43,6 +43,8 @@ export default function LibraryPurchaseButton({ itemType, title, payload, onSucc
     setBusy(true); setMessage(""); setError("");
     try {
       const token = await user.getIdToken();
+      await loadCheckout();
+      if (!window.Razorpay) throw new Error("Payment checkout is unavailable.");
       const response = await fetch("/api/payments/order", {
         method: "POST",
         headers: { authorization: "Bearer " + token, "content-type": "application/json" },
@@ -51,8 +53,6 @@ export default function LibraryPurchaseButton({ itemType, title, payload, onSucc
       });
       const order = await response.json() as { orderId?: string; amount?: number; currency?: string; keyId?: string; error?: string };
       if (!response.ok || !order.orderId || !order.keyId) throw new Error(order.error || "Could not create payment order.");
-      await loadCheckout();
-      if (!window.Razorpay) throw new Error("Payment checkout is unavailable.");
       const checkout = new window.Razorpay({
         key: order.keyId, amount: order.amount, currency: order.currency || "INR",
         name: "PDUSU-LIBRARY", description: title, order_id: order.orderId,
