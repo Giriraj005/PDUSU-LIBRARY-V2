@@ -19,6 +19,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Authentication failed.";
-    return NextResponse.json({ error: message }, { status: 401 });
+    return NextResponse.json({ error: message }, { status: error instanceof AuthenticationError ? 401 : 500 });
   }
 }
