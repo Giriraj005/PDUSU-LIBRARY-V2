@@ -60,6 +60,21 @@ test("worker boundary documents reuse of the existing service and header authent
   assert.match(worker, /Do not create or deploy a replacement worker/i);
 });
 
+test("captured payment fulfillment revalidates order integrity inside its transaction", async () => {
+  const fulfill = await source("apps/web/src/modules/payments/fulfill.ts");
+  const verify = await source("apps/web/src/app/api/payments/verify/route.ts");
+  const webhook = await source("apps/web/src/app/api/payments/webhook/route.ts");
+  assert.match(fulfill, /freshOrder\.razorpayOrderId/);
+  assert.match(fulfill, /freshOrder\.finalAmountPaisa/);
+  assert.match(fulfill, /freshOrder\.currency/);
+  assert.match(fulfill, /freshOrder\.status/);
+  assert.match(fulfill, /runTransaction/);
+  assert.match(verify, /timingSafeEqual/);
+  assert.match(verify, /payment\.status !== "captured"/);
+  assert.match(webhook, /timingSafeEqual/);
+  assert.match(webhook, /payment\.status !== "captured"/);
+});
+
 test("result-alert registration is authenticated, rate-limited and bound to an account", async () => {
   const route = await source("apps/web/src/app/api/result-alerts/register/route.ts");
   assert.match(route, /verifyRequestIdToken/);
