@@ -286,6 +286,7 @@ test("failed Razorpay payments release reservations only after provider confirma
   assert.match(webhook, /event\.event === "payment\.failed"/);
   assert.match(webhook, /client\.payments\.fetch/);
   assert.match(webhook, /client\.orders\.fetchPayments/);
+  assert.match(webhook, /failedPaymentPresent/);
   assert.match(webhook, /activePayment/);
   assert.match(webhook, /!\["failed", "refunded"\]\.includes/);
   assert.match(webhook, /releaseFailedPaymentReservations/);
