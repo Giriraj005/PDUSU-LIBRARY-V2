@@ -5,6 +5,7 @@ import {
   createUserWithEmailAndPassword,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signOut,
   updateProfile
 } from "firebase/auth";
 import { firebaseAuth } from "@/lib/firebase/client";
@@ -55,7 +56,24 @@ export default function LoginForm() {
           headers: { authorization: "Bearer " + token },
           cache: "no-store"
         });
-        window.location.replace(response.ok ? "/admin" : "/dashboard");
+
+        if (response.ok) {
+          window.location.replace("/admin");
+          return;
+        }
+
+        const result = (await response.json().catch(() => ({}))) as { error?: string };
+        await signOut(auth).catch(() => undefined);
+        if (response.status === 403) {
+          setMessage(
+            "Your account signed in, but the server did not grant administrator access. " +
+            (result.error || "Check the server-side admin authorization settings.")
+          );
+        } else if (response.status === 401) {
+          setMessage(result.error || "The server could not verify your sign-in. Please sign in again.");
+        } else {
+          setMessage(result.error || "Administrator access could not be checked. Please try again.");
+        }
         return;
       }
       window.location.replace("/dashboard");
