@@ -34,6 +34,19 @@ export async function requireAdmin(request: Request): Promise<DecodedIdToken> {
   // Server-issued claims are preferred. The legacy ADMIN_EMAIL setting remains
   // supported as a server-controlled compatibility allowlist; profile fields
   // and client-provided role values are never authorization sources.
-  if (!hasAdminAccess(token)) throw new AuthorizationError();
+  if (!hasAdminAccess(token)) {
+    const email = String(token.email || "").trim().toLowerCase();
+    const isAllowlisted = configuredAdminEmails().has(email);
+
+    if (isAllowlisted && token.email_verified !== true) {
+      throw new AuthorizationError("The signed-in admin email is not verified in Firebase Authentication. Verify that account's email, then sign out and sign in again.");
+    }
+
+    if (email && !isAllowlisted) {
+      throw new AuthorizationError("The signed-in Firebase email does not match the server admin allowlist. Check that you are signing in with the intended admin account.");
+    }
+
+    throw new AuthorizationError("No server-issued administrator claim was found for this account. The account must be granted admin access by a trusted server-side process.");
+  }
   return token;
 }
