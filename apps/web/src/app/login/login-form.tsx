@@ -19,7 +19,7 @@ export default function LoginForm() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
-  async function bootstrapProfile(user: { getIdToken: () => Promise<string> }) {
+  async function bootstrapNewProfile(user: { getIdToken: () => Promise<string> }) {
     const idToken = await user.getIdToken();
     const response = await fetch("/api/profile/bootstrap", {
       method: "POST",
@@ -28,7 +28,7 @@ export default function LoginForm() {
     });
     if (!response.ok) {
       const result = (await response.json().catch(() => ({}))) as { error?: string };
-      throw new Error(result.error || "Signed in, but profile setup did not finish.");
+      throw new Error(result.error || "Account created, but profile setup did not finish. Please sign in again.");
     }
   }
 
@@ -38,15 +38,16 @@ export default function LoginForm() {
     setMessage("");
     try {
       const auth = firebaseAuth();
-      let credential;
       if (mode === "signup") {
-        credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) await updateProfile(credential.user, { displayName: name.trim() });
+        await bootstrapNewProfile(credential.user);
       } else {
-        credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        // Existing accounts already have a profile. Do not block sign-in on a
+        // referral-code transaction; the dashboard loads the profile separately.
+        await signInWithEmailAndPassword(auth, email.trim(), password);
       }
-      await bootstrapProfile(credential.user);
-      window.location.assign("/dashboard");
+      window.location.replace("/dashboard");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to continue. Please try again.");
     } finally {
@@ -79,26 +80,23 @@ export default function LoginForm() {
       </div>
       <form onSubmit={submit}>
         {mode === "signup" && (
-          <label>
-            Full name
+          <label>Full name
             <input autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required />
           </label>
         )}
-        <label>
-          Email address
+        <label>Email address
           <input type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} required />
         </label>
-        <label>
-          Password
+        <label>Password
           <input type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} value={password} onChange={(event) => setPassword(event.target.value)} minLength={6} required />
         </label>
         <button className="button button-primary full-width" type="submit" disabled={busy}>
-          {busy ? "Please wait…" : mode === "signin" ? "Sign in securely" : "Create student account"}
+          {busy ? "Signing you in…" : mode === "signin" ? "Sign in securely" : "Create student account"}
         </button>
       </form>
       {mode === "signin" && <button className="text-button" type="button" onClick={resetPassword} disabled={busy}>Forgot password?</button>}
       {message && <p className="form-message" role="status">{message}</p>}
-      <p className="fine-print">Your account uses the existing PDUSU Firebase sign-in system.</p>
+      <p className="fine-print">Your existing PDUSU account is retained. Sign-in does not create a new account.</p>
     </section>
   );
 }
