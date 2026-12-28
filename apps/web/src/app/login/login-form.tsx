@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import {
   createUserWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
@@ -63,8 +64,25 @@ export default function LoginForm() {
         }
 
         const result = (await response.json().catch(() => ({}))) as { error?: string };
-        await signOut(auth).catch(() => undefined);
-        if (response.status === 403) {
+        if (response.status === 403 && !credential.user.emailVerified) {
+          try {
+            await sendEmailVerification(credential.user);
+            setMessage(
+              "A new Firebase verification email has been sent to " +
+              credential.user.email +
+              ". Open that email and tap Verify, then sign in again."
+            );
+          } catch (verificationError) {
+            const code = verificationError && typeof verificationError === "object" && "code" in verificationError
+              ? String(verificationError.code)
+              : "";
+            setMessage(
+              "Firebase says this admin email is not verified, but it could not send a verification email" +
+              (code ? " (" + code + ")" : "") +
+              ". Check Firebase Authentication email templates and authorized domains, then try signing in again."
+            );
+          }
+        } else if (response.status === 403) {
           setMessage(
             "Your account signed in, but the server did not grant administrator access. " +
             (result.error || "Check the server-side admin authorization settings.")
@@ -74,6 +92,7 @@ export default function LoginForm() {
         } else {
           setMessage(result.error || "Administrator access could not be checked. Please try again.");
         }
+        await signOut(auth).catch(() => undefined);
         return;
       }
       window.location.replace("/dashboard");
