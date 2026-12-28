@@ -42,10 +42,21 @@ export default function LoginForm() {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) await updateProfile(credential.user, { displayName: name.trim() });
         await bootstrapNewProfile(credential.user);
-      } else {
-        // Existing accounts already have a profile. Do not block sign-in on a
-        // referral-code transaction; the dashboard loads the profile separately.
-        await signInWithEmailAndPassword(auth, email.trim(), password);
+        window.location.replace("/dashboard");
+        return;
+      }
+
+      // Only the configured administrator account needs the extra server-side
+      // role check. Regular student sign-in stays on the fast path.
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if ((credential.user.email || "").toLowerCase() === "admin@pdsu.ac.in") {
+        const token = await credential.user.getIdToken();
+        const response = await fetch("/api/admin/access", {
+          headers: { authorization: "Bearer " + token },
+          cache: "no-store"
+        });
+        window.location.replace(response.ok ? "/admin" : "/dashboard");
+        return;
       }
       window.location.replace("/dashboard");
     } catch (error) {
