@@ -48,54 +48,58 @@ export default function LoginForm() {
         return;
       }
 
-      // Only the configured administrator account needs the extra server-side
-      // role check. Regular student sign-in stays on the fast path.
       const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      if ((credential.user.email || "").toLowerCase() === "admin@pdsu.ac.in") {
-        const token = await credential.user.getIdToken();
-        const response = await fetch("/api/admin/access", {
-          headers: { authorization: "Bearer " + token },
-          cache: "no-store"
-        });
 
-        if (response.ok) {
-          window.location.replace("/admin");
-          return;
-        }
+      // Ask the server to classify every signed-in account. The server-side
+      // ADMIN_EMAIL allowlist is the only email-based source of admin access;
+      // this avoids stale or hard-coded client-side administrator addresses.
+      const token = await credential.user.getIdToken();
+      const response = await fetch("/api/admin/access", {
+        headers: { authorization: "Bearer " + token },
+        cache: "no-store"
+      });
 
-        const result = (await response.json().catch(() => ({}))) as { error?: string };
-        if (response.status === 403 && !credential.user.emailVerified) {
-          try {
-            await sendEmailVerification(credential.user);
-            setMessage(
-              "A new Firebase verification email has been sent to " +
-              credential.user.email +
-              ". Open that email and tap Verify, then sign in again."
-            );
-          } catch (verificationError) {
-            const code = verificationError && typeof verificationError === "object" && "code" in verificationError
-              ? String(verificationError.code)
-              : "";
-            setMessage(
-              "Firebase says this admin email is not verified, but it could not send a verification email" +
-              (code ? " (" + code + ")" : "") +
-              ". Check Firebase Authentication email templates and authorized domains, then try signing in again."
-            );
-          }
-        } else if (response.status === 403) {
+      if (response.ok) {
+        window.location.replace("/admin");
+        return;
+      }
+
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      const isUnverifiedConfiguredAdmin =
+        response.status === 403 &&
+        (result.error || "").toLowerCase().includes("admin email is not verified");
+
+      if (isUnverifiedConfiguredAdmin) {
+        try {
+          await sendEmailVerification(credential.user);
           setMessage(
-            "Your account signed in, but the server did not grant administrator access. " +
-            (result.error || "Check the server-side admin authorization settings.")
+            "A new Firebase verification email has been sent to " +
+            (credential.user.email || "your admin email") +
+            ". Open that email and tap Verify, then sign in again."
           );
-        } else if (response.status === 401) {
-          setMessage(result.error || "The server could not verify your sign-in. Please sign in again.");
-        } else {
-          setMessage(result.error || "Administrator access could not be checked. Please try again.");
+        } catch (verificationError) {
+          const code = verificationError && typeof verificationError === "object" && "code" in verificationError
+            ? String(verificationError.code)
+            : "";
+          setMessage(
+            "Firebase says this admin email is not verified, but it could not send a verification email" +
+            (code ? " (" + code + ")" : "") +
+            ". Check Firebase Authentication email templates and authorized domains, then try signing in again."
+          );
         }
         await signOut(auth).catch(() => undefined);
         return;
       }
-      window.location.replace("/dashboard");
+
+      // A normal student account is expected to receive 403 from the admin
+      // endpoint. Keep student access unchanged; surface genuine server errors.
+      if (response.status === 403) {
+        window.location.replace("/dashboard");
+        return;
+      }
+
+      setMessage(result.error || "Sign-in could not be verified by the server. Please try again.");
+      await signOut(auth).catch(() => undefined);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to continue. Please try again.");
     } finally {
